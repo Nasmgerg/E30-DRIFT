@@ -1,6 +1,6 @@
-# Drift-hangolási napló (TUNING)
+# Drift tuning log
 
-Minden változtatás egy sor: mit, mennyiről mennyire, milyen lett az érzet. A legújabb felül.
+One row per change: what, from what to what, and how it felt. Newest entry first.
 
-| Dátum | Paraméter | Régi → új | Érzet (billentyűzet / kontroller) | Megtartjuk? |
+| Date | Parameter | Old → new | Feel (keyboard / gamepad) | Keep? |
 | --- | --- | --- | --- | --- |

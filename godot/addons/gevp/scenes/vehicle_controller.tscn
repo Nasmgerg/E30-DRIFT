@@ -1,0 +1,6 @@
+[gd_scene format=3 uid="uid://c3ixqkc6k13yi"]
+
+[ext_resource type="Script" uid="uid://fmf33qkmx16k" path="res://addons/gevp/scripts/vehicle_controllergd.gd" id="1_vqaod"]
+
+[node name="VehicleController" type="Node3D" unique_id=2047776441]
+script = ExtResource("1_vqaod")
