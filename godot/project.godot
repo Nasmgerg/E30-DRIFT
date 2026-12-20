@@ -472,7 +472,6 @@ DebugPrevious={
 )]
 }
 
-
 [input_devices]
 
 joypads/ignore_joypad_on_unfocused_application=true
@@ -480,8 +479,8 @@ joypads/ignore_joypad_on_unfocused_application=true
 [physics]
 
 common/physics_ticks_per_second=120
-common/physics_interpolation=true
 3d/physics_engine="Jolt Physics"
+common/physics_interpolation=true
 
 [rendering]
 

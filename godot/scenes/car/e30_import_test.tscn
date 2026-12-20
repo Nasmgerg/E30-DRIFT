@@ -1,0 +1,52 @@
+[gd_scene load_steps=11 format=3]
+
+[ext_resource type="PackedScene" path="res://assets/car/e30_body.gltf" id="1_body"]
+[ext_resource type="PackedScene" path="res://assets/car/wheel_fl.gltf" id="2_wfl"]
+[ext_resource type="PackedScene" path="res://assets/car/wheel_fr.gltf" id="3_wfr"]
+[ext_resource type="PackedScene" path="res://assets/car/wheel_rl.gltf" id="4_wrl"]
+[ext_resource type="PackedScene" path="res://assets/car/wheel_rr.gltf" id="5_wrr"]
+[ext_resource type="PackedScene" path="res://assets/car/caliper_fl.gltf" id="6_cfl"]
+[ext_resource type="PackedScene" path="res://assets/car/caliper_fr.gltf" id="7_cfr"]
+[ext_resource type="PackedScene" path="res://assets/car/caliper_rl.gltf" id="8_crl"]
+[ext_resource type="PackedScene" path="res://assets/car/caliper_rr.gltf" id="9_crr"]
+[ext_resource type="PackedScene" path="res://addons/gevp/scenes/drift_car.tscn" id="10_demo"]
+
+; F1.3 import test: E30 (front should point to -Z) next to the GEVP demo drift car.
+; Wheel positions = hub centres from Blender (x, z, -y).
+
+[node name="E30ImportTest" type="Node3D"]
+
+[node name="E30" type="Node3D" parent="."]
+
+[node name="Body" parent="E30" instance=ExtResource("1_body")]
+
+[node name="WheelFL" parent="E30" instance=ExtResource("2_wfl")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.697, 0.311, -1.35)
+
+[node name="WheelFR" parent="E30" instance=ExtResource("3_wfr")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.697, 0.311, -1.35)
+
+[node name="WheelRL" parent="E30" instance=ExtResource("4_wrl")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.709, 0.311, 1.241)
+
+[node name="WheelRR" parent="E30" instance=ExtResource("5_wrr")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.709, 0.311, 1.241)
+
+[node name="CaliperFL" parent="E30" instance=ExtResource("6_cfl")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.697, 0.311, -1.35)
+
+[node name="CaliperFR" parent="E30" instance=ExtResource("7_cfr")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.697, 0.311, -1.35)
+
+[node name="CaliperRL" parent="E30" instance=ExtResource("8_crl")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.709, 0.311, 1.241)
+
+[node name="CaliperRR" parent="E30" instance=ExtResource("9_crr")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.709, 0.311, 1.241)
+
+[node name="DemoDriftCar" parent="." instance=ExtResource("10_demo")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 3.5, 0, 0)
+
+[node name="Sun" type="DirectionalLight3D" parent="."]
+transform = Transform3D(0.866, -0.354, 0.354, 0, 0.707, 0.707, -0.5, -0.612, 0.612, 0, 6, 0)
+shadow_enabled = true
