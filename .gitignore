@@ -1,0 +1,16 @@
+# Godot 4
+.godot/
+/godot/android/
+
+# Exported builds
+build/
+
+# Blender backups
+*.blend1
+*.blend2
+
+# OS / editor clutter
+Thumbs.db
+desktop.ini
+.DS_Store
+.vscode/
