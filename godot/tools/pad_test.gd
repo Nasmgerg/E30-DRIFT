@@ -12,6 +12,10 @@ var t_entry := -1.0
 var in_band := 0.0
 var spun := false
 var max_slip := 0.0
+var rm: RaceManager
+var banked: Array = []
+var max_pts := 0.0
+var max_combo := 1
 func _ready() -> void:
 	var args := OS.get_cmdline_user_args()
 	if args.size() > 0: mode = args[0]
@@ -24,6 +28,12 @@ func _ready() -> void:
 			var d: Dictionary = car.coefficient_of_friction.duplicate(); d["Road"] = float(a.substr(5)); car.coefficient_of_friction = d
 	if args.has("oldhb"): scene.get_node("Controller").handbrake_strength = 1.0
 	add_child(scene)
+	# drift scoring check: a RaceManager on the pad (no checkpoints there)
+	rm = RaceManager.new()
+	rm.car = car
+	rm.drift_banked.connect(func(p): banked.append(p))
+	rm.drift_lost.connect(func(): banked.append(-1))
+	scene.add_child(rm)
 func press(action: String, s: float) -> void:
 	if s > 0.001: Input.action_press(action, clampf(s, 0.0, 1.0))
 	else: Input.action_release(action)
@@ -52,10 +62,13 @@ func _physics_process(delta: float) -> void:
 				max_slip = maxf(max_slip, absf(slip))
 				if absf(slip) > 15.0 and absf(slip) < 55.0: in_band += delta
 				if absf(slip) > 90.0: spun = true
+	if rm:
+		max_pts = maxf(max_pts, rm.drift_points); max_combo = maxi(max_combo, rm.combo)
 	press("Throttle", thr); press("Brakes", 0.0); press("Handbrake", hb)
 	press("Steer Left", maxf(steer, 0.0)); press("Steer Right", maxf(-steer, 0.0))
 	if int(round(t * 120)) % 60 == 0:
 		print("t=%.1f v=%.0f slip=%.1f yaw=%.1f gear=%d steer=%.2f x=%.1f" % [t, kmh, slip, rad_to_deg(car.rotation.y), car.current_gear, steer, car.global_position.x])
 	if t > (14.0 if mode == "straight" else (t_entry + 8.0 if t_entry > 0.0 else 14.0)):
+		print("SCORE max_running=%d max_combo=%d banked=%s" % [int(max_pts), max_combo, str(banked)])
 		print("RESULT mode=%s drift_time_15_55=%.1fs max_slip=%.0f spun=%s" % [mode, in_band, max_slip, str(spun)])
 		get_tree().quit()

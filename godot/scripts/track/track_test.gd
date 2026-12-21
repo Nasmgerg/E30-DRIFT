@@ -1,6 +1,6 @@
 extends Node3D
 ## Test scene logic for the rough track (F3.8): puts the car on SPAWN, reports
-## checkpoint hits and lap times on screen, and resets the car with R
+## checkpoint hits and lap times on screen, and resets the car with Backspace
 ## (back to the last checkpoint passed). The real race logic comes in F5.
 
 @export var car: RigidBody3D
@@ -29,7 +29,7 @@ func _ready() -> void:
 
 
 func _unhandled_input(event: InputEvent) -> void:
-	if event is InputEventKey and event.pressed and not event.echo and event.physical_keycode == KEY_R:
+	if event.is_action_pressed(&"reset_car"):
 		_reset_car()
 
 
@@ -66,5 +66,5 @@ func _on_gate(body: Node3D, cp: Node3D) -> void:
 func _update_label(last_event: String) -> void:
 	if info_label:
 		var best := "-" if _best == INF else "%.2f s" % _best
-		info_label.text = "Next checkpoint: %02d / %d   Best lap: %s\n%s\nR = reset to last checkpoint" % [
+		info_label.text = "Next checkpoint: %02d / %d   Best lap: %s\n%s\nBackspace = reset to last checkpoint" % [
 			_next % maxi(_checkpoints.size(), 1), _checkpoints.size(), best, last_event]

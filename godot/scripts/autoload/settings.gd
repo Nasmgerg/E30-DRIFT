@@ -1,0 +1,70 @@
+extends Node
+## Game settings (F5.5), autoloaded as "Settings". Saved to user://settings.cfg.
+## Graphics quality: 0 = low, 1 = medium, 2 = high.
+
+signal changed
+
+const PATH := "user://settings.cfg"
+const QUALITY_NAMES := ["Low", "Medium", "High"]
+
+var master_volume := 0.8
+var fullscreen := false
+var vsync := true
+var quality := 1
+var show_fps := false
+
+
+func _ready() -> void:
+	load_settings()
+	apply()
+
+
+func load_settings() -> void:
+	var cfg := ConfigFile.new()
+	if cfg.load(PATH) != OK:
+		return
+	master_volume = cfg.get_value("audio", "master_volume", master_volume)
+	fullscreen = cfg.get_value("video", "fullscreen", fullscreen)
+	vsync = cfg.get_value("video", "vsync", vsync)
+	quality = cfg.get_value("video", "quality", quality)
+	show_fps = cfg.get_value("video", "show_fps", show_fps)
+
+
+func save_settings() -> void:
+	var cfg := ConfigFile.new()
+	cfg.set_value("audio", "master_volume", master_volume)
+	cfg.set_value("video", "fullscreen", fullscreen)
+	cfg.set_value("video", "vsync", vsync)
+	cfg.set_value("video", "quality", quality)
+	cfg.set_value("video", "show_fps", show_fps)
+	cfg.save(PATH)
+
+
+## Applies everything to the running game. Scenes call it again on load so new
+## lights pick up the shadow setting.
+func apply() -> void:
+	AudioServer.set_bus_volume_db(0, linear_to_db(maxf(master_volume, 0.0001)))
+	if DisplayServer.get_name() != "headless":
+		var mode := DisplayServer.WINDOW_MODE_FULLSCREEN if fullscreen else DisplayServer.WINDOW_MODE_WINDOWED
+		if DisplayServer.window_get_mode() != mode and not Engine.is_embedded_in_editor():
+			DisplayServer.window_set_mode(mode)
+		DisplayServer.window_set_vsync_mode(DisplayServer.VSYNC_ENABLED if vsync else DisplayServer.VSYNC_DISABLED)
+	var vp := get_viewport()
+	match quality:
+		0:
+			vp.msaa_3d = Viewport.MSAA_DISABLED
+			vp.screen_space_aa = Viewport.SCREEN_SPACE_AA_FXAA
+			vp.scaling_3d_scale = 0.75
+		1:
+			vp.msaa_3d = Viewport.MSAA_2X
+			vp.screen_space_aa = Viewport.SCREEN_SPACE_AA_DISABLED
+			vp.scaling_3d_scale = 1.0
+		_:
+			vp.msaa_3d = Viewport.MSAA_4X
+			vp.screen_space_aa = Viewport.SCREEN_SPACE_AA_DISABLED
+			vp.scaling_3d_scale = 1.0
+	for light in get_tree().get_nodes_in_group(&"sun"):
+		if light is DirectionalLight3D:
+			light.shadow_enabled = quality > 0
+			light.directional_shadow_max_distance = 150.0 if quality < 2 else 300.0
+	changed.emit()

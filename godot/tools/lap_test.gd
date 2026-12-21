@@ -2,8 +2,10 @@ extends Node
 # Headless lap test on the rough track (F3.8): a simple bot follows the centreline
 # using the real input actions, and the test reports checkpoints, lap time, the
 # lowest height above the road and the largest distance from the centreline.
-# Usage: godot --headless --fixed-fps 120 --path godot res://tools/lap_test.tscn -- [laps] [max_kmh] [nosteer_from_index]
-#   nosteer_from_index: wall test, the bot stops steering from this centreline point (2 m apart) for 120 m
+# Usage: godot --headless --fixed-fps 120 --path godot res://tools/lap_test.tscn -- [laps] [max_kmh] [nosteer_from_index] [scene]
+#   nosteer_from_index: wall test, the bot stops steering from this centreline point (2 m apart) for 120 m (-1 = off)
+#   scene: default res://scenes/track/track_test.tscn; with res://scenes/race/race.tscn it also tests the
+#   RaceManager (reset at 25 s, a forced handbrake slide at the start of lap 2, lap and drift results)
 var t := 0.0
 var car: RigidBody3D
 var path: Array = []
@@ -16,6 +18,10 @@ var max_off := 0.0
 var min_h := 99.0
 var wall_contacts := 0
 var near_idx := 0
+var reset_test_done := false
+var max_drift_pts := 0.0
+var drift_frames := 0
+var banked: Array = []
 var nosteer_at := -1   # wall test: from this centreline index on, steer straight
 var wall_hit_y := 0.0
 var v_wall_test := false
@@ -25,9 +31,14 @@ func _ready() -> void:
 	if args.size() > 1: max_kmh = float(args[1])
 	if args.size() > 2: nosteer_at = int(args[2])
 	path = JSON.parse_string(FileAccess.get_file_as_string("res://tools/track_centerline_godot.json"))
-	var scene = load("res://scenes/track/track_test.tscn").instantiate()
+	var scene_path := "res://scenes/track/track_test.tscn"
+	if args.size() > 3: scene_path = args[3]
+	var scene = load(scene_path).instantiate()
 	add_child(scene)
 	car = scene.get_node("Controller/E30")
+	if scene.has_node("RaceManager"):
+		scene.get_node("RaceManager").drift_banked.connect(func(p): banked.append(p))
+		scene.get_node("RaceManager").drift_lost.connect(func(): banked.append(-1))
 	for cp in get_tree().get_nodes_in_group(&"checkpoints"):
 		cp.get_node("Gate").body_entered.connect(func(b): if b == car: _cp(cp))
 func _cp(cp) -> void:
@@ -79,6 +90,16 @@ func _physics_process(delta: float) -> void:
 	if t > 1.0:
 		if kmh < v_target: thr = clampf((v_target - kmh) / 15.0, 0.2, 1.0)
 		elif kmh > v_target + 5.0: brk = clampf((kmh - v_target) / 20.0, 0.0, 1.0)
+	if has_node("Race/RaceManager"):
+		var rm = get_node("Race/RaceManager")
+		max_drift_pts = maxf(max_drift_pts, rm.drift_points)
+		if drift_frames == 0 and rm.lap_count == 1 and best < 12 and kmh > 35.0:
+			drift_frames += 1
+		if drift_frames > 0 and drift_frames < 240:
+			drift_frames += 1
+			steer = 1.0 if drift_frames < 60 else clampf(-rm.slip_deg / 30.0, -1.0, 1.0)
+			thr = 1.0; brk = 0.0
+			press("Handbrake", 1.0 if drift_frames < 30 else 0.0)
 	press("Throttle", thr); press("Brakes", brk)
 	press("Steer Left", maxf(steer, 0.0)); press("Steer Right", maxf(-steer, 0.0))
 	for b in car.get_colliding_bodies():
@@ -89,6 +110,22 @@ func _physics_process(delta: float) -> void:
 		print("WALL t=%.1f v=%.0f off=%.2f h=%.2f" % [t, kmh, bd, p.y - c.y])
 	if v_wall_test and best >= nosteer_at + 60:
 		v_wall_test = false
+	# reset test (race scene only): at 25 s press reset_car once and report the jump
+	if not reset_test_done and t > 25.0 and has_node("Race/RaceManager"):
+		reset_test_done = true
+		var before := car.global_position
+		var ev := InputEventAction.new(); ev.action = &"reset_car"; ev.pressed = true
+		Input.parse_input_event(ev)
+		for _i in 6:
+			await get_tree().process_frame
+		print("RESET moved %.1f m, now v=%.1f" % [before.distance_to(car.global_position), car.linear_velocity.length()])
+		near_idx = 0
+		for k in path.size():
+			if Vector2(path[k][0] - car.global_position.x, path[k][2] - car.global_position.z).length() < 4.0: near_idx = k; break
 	if laps >= laps_wanted or t > 400.0 or p.y < c.y - 20.0:
 		print("RESULT laps=%d time=%.1f cps=%d max_off=%.1f min_h=%.2f wall_frames=%d fell=%s" % [laps, t, cps_hit.size(), max_off, min_h, wall_contacts, str(p.y < c.y - 20.0)])
+		if has_node("Race/RaceManager"):
+			var rm = get_node("Race/RaceManager")
+			print("DRIFT max_running=%d banked=%s" % [int(max_drift_pts), str(banked)])
+			print("RACE laps=%d last=%s best=%s last_drift=%d best_drift=%d" % [rm.lap_count, RaceManager.format_time(rm.last_lap), RaceManager.format_time(rm.best_lap), rm.last_lap_drift, rm.best_lap_drift])
 		get_tree().quit()
