@@ -1,0 +1,6 @@
+[gd_resource type="StandardMaterial3D" format=3]
+
+[resource]
+resource_name = "Mountain"
+albedo_color = Color(0.09, 0.085, 0.11, 1)
+roughness = 1.0

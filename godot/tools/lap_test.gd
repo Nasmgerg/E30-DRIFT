@@ -22,6 +22,7 @@ var reset_test_done := false
 var max_drift_pts := 0.0
 var drift_frames := 0
 var banked: Array = []
+var max_squeal := 0.0
 var nosteer_at := -1   # wall test: from this centreline index on, steer straight
 var wall_hit_y := 0.0
 var v_wall_test := false
@@ -100,6 +101,8 @@ func _physics_process(delta: float) -> void:
 			steer = 1.0 if drift_frames < 60 else clampf(-rm.slip_deg / 30.0, -1.0, 1.0)
 			thr = 1.0; brk = 0.0
 			press("Handbrake", 1.0 if drift_frames < 30 else 0.0)
+	if has_node("Race/Controller/E30/CarAudio"):
+		max_squeal = maxf(max_squeal, get_node("Race/Controller/E30/CarAudio")._squeal_level)
 	press("Throttle", thr); press("Brakes", brk)
 	press("Steer Left", maxf(steer, 0.0)); press("Steer Right", maxf(-steer, 0.0))
 	for b in car.get_colliding_bodies():
@@ -126,6 +129,11 @@ func _physics_process(delta: float) -> void:
 		print("RESULT laps=%d time=%.1f cps=%d max_off=%.1f min_h=%.2f wall_frames=%d fell=%s" % [laps, t, cps_hit.size(), max_off, min_h, wall_contacts, str(p.y < c.y - 20.0)])
 		if has_node("Race/RaceManager"):
 			var rm = get_node("Race/RaceManager")
+			if has_node("Race/SkidMarks"):
+				var sk = get_node("Race/SkidMarks")
+				var total := 0
+				total = sk._chunks.size()
+				print("FX skid_chunks=%d current_segments=%d max_squeal=%.2f" % [total, sk._current.size(), max_squeal])
 			print("DRIFT max_running=%d banked=%s" % [int(max_drift_pts), str(banked)])
 			print("RACE laps=%d last=%s best=%s last_drift=%d best_drift=%d" % [rm.lap_count, RaceManager.format_time(rm.last_lap), RaceManager.format_time(rm.best_lap), rm.last_lap_drift, rm.best_lap_drift])
 		get_tree().quit()

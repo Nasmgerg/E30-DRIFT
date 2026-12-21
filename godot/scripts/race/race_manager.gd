@@ -66,6 +66,7 @@ var _last_checkpoint: Node3D
 var _spawn: Node3D
 var _bad_time := 0.0
 var _stuck_time := 0.0
+var _settle_time := 0.0
 var _records := ConfigFile.new()
 
 
@@ -110,6 +111,17 @@ func reset_car() -> void:
 	car.linear_velocity = Vector3.ZERO
 	car.angular_velocity = Vector3.ZERO
 	car.reset_physics_interpolation()
+	# GEVP wheels work out their speed and spring speed from the previous frame;
+	# after a teleport that would be a huge jump and throws the car into the air.
+	# Forget the old position and hold the car still for a moment while the
+	# springs settle on the new spot.
+	for wheel in car.wheel_array:
+		wheel.previous_global_position = wheel.global_position
+		wheel.local_velocity = Vector3.ZERO
+		wheel.previous_velocity = Vector3.ZERO
+		wheel.spin = 0.0
+	car.freeze = true
+	_settle_time = 0.3
 	_bad_time = 0.0
 	_stuck_time = 0.0
 	_end_combo(false)
@@ -123,6 +135,11 @@ func _unhandled_input(event: InputEvent) -> void:
 
 func _physics_process(delta: float) -> void:
 	if car == null:
+		return
+	if _settle_time > 0.0:
+		_settle_time -= delta
+		if _settle_time <= 0.0:
+			car.freeze = false
 		return
 	if racing:
 		lap_time += delta

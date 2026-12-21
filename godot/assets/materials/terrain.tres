@@ -1,0 +1,18 @@
+[gd_resource type="ShaderMaterial" format=3]
+
+[ext_resource type="Shader" path="res://assets/materials/terrain.gdshader" id="1_sh"]
+
+[sub_resource type="FastNoiseLite" id="noise_t"]
+frequency = 0.02
+fractal_octaves = 4
+
+[sub_resource type="NoiseTexture2D" id="tex_t"]
+width = 512
+height = 512
+seamless = true
+noise = SubResource("noise_t")
+
+[resource]
+resource_name = "Terrain"
+shader = ExtResource("1_sh")
+shader_parameter/noise_tex = SubResource("tex_t")

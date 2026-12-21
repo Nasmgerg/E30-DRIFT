@@ -2,7 +2,7 @@
 TRK_Road (road surface), TRK_Guardrail, TRK_Delineators,
 TRK_Wall_Collision-colonly (invisible walls, collision only in Godot),
 the CP_xx checkpoint empties and the SPAWN empty (F3.5),
-TRK_Road_Collision-colonly and TRK_Grass-col (F3.6).
+TRK_Road_Collision-colonly (F3.6). The grass verges are built by build_scenery.py.
 
 Run inside E30_GAME_track.blend (Scripting tab, or exec(open(path).read())).
 Re-run it whenever TRK_Centerline changes; it replaces all of them.
@@ -297,7 +297,6 @@ def build_markers(frames, total):
 # ---------------------------------------------------------------- F3.6 collision
 COLLISION_STEP = 1.0                       # metres between sections (same as the visible road: no gap)
 COLLISION_PROFILE = [(-5.20, -0.70), (-3.80, 0.00), (3.80, 0.00), (5.20, -0.70)]
-GRASS_WIDTH = 6.0                          # flat strip outside each shoulder, under the walls
 
 
 def strip_mesh(frames, profile, step_every):
@@ -323,30 +322,7 @@ def build_collision(frames):
     ob.display_type = 'WIRE'
     road_faces = len(me.polygons)
 
-    # Temporary grass strips (visible, Godot makes collision from the -col suffix).
-    # The real terrain comes in F7.
-    if "TRK_Grass" not in bpy.data.materials:
-        m = bpy.data.materials.new("TRK_Grass")
-        m.diffuse_color = (0.18, 0.32, 0.12, 1.0)
-        m.use_nodes = True
-        m.node_tree.nodes["Principled BSDF"].inputs["Base Color"].default_value = (0.18, 0.32, 0.12, 1.0)
-        m.node_tree.nodes["Principled BSDF"].inputs["Roughness"].default_value = 0.95
-    bm = bmesh.new()
-    for side in (-1, 1):
-        prof = [(5.20, -0.70), (5.20 + GRASS_WIDTH, -0.70)]
-        if side < 0:
-            prof = [(-o, h) for o, h in reversed(prof)]
-        part = strip_mesh(frames, prof, every)
-        tmp = bpy.data.meshes.new("_tmp_grass")
-        part.to_mesh(tmp)
-        part.free()
-        bm.from_mesh(tmp)
-        bpy.data.meshes.remove(tmp)
-    me = new_mesh("TRK_Grass-col", ["TRK_Grass"])
-    bm.to_mesh(me)
-    bm.free()
-    link_object("TRK_Grass-col", me, "TRK_Road")
-    return road_faces, len(me.polygons)
+    return road_faces, 0
 
 
 def build():
@@ -360,5 +336,7 @@ def build():
     return info
 
 
-result = build()
-print(result)
+# Other scripts (build_scenery.py) exec this file only for its functions.
+if not globals().get("BUILD_TRACK_FUNCTIONS_ONLY"):
+    result = build()
+    print(result)

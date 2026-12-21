@@ -12,7 +12,7 @@
 
 ## Sounds
 
-- _(to be added: name, author, source, license)_
+- All game sounds (engine loops, tyre squeal, impact) are synthesised for this project by `tools/audio/synth_sounds.py`; no third-party sound files are used. They are covered by the project's MIT license.
 
 ## Render scene assets
 

@@ -22,9 +22,9 @@ A small arcade drift game made with **Godot 4.8**: a red BMW M3 E30 EVO on a clo
 ## Planned features
 
 - Arcade drift handling (keyboard and gamepad)
-- Closed touge-style loop track built in Blender
+- Closed touge-style loop track built in Blender (done: 1.5 km, terrain, trees, sunset sky)
 - Lap timer, best lap, drift score with combo multiplier (done in v0.1)
-- Chase and bonnet camera (done in v0.1), engine sound, tyre smoke and skid marks
+- Chase and bonnet camera, engine sound, tyre squeal, smoke and skid marks (done)
 - Windows build (download from Releases)
 
 ## Tech

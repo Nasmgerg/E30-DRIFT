@@ -1,6 +1,9 @@
 extends Node
 ## Game settings (F5.5), autoloaded as "Settings". Saved to user://settings.cfg.
 ## Graphics quality: 0 = low, 1 = medium, 2 = high.
+## Low: no sun shadows, 75 % 3D resolution, FXAA, no glow, no tree shadows.
+## Medium: shadows, MSAA 2x, glow, cherry tree shadows.
+## High: MSAA 4x, longer shadow distance, SSAO, SSR, all tree shadows.
 
 signal changed
 
@@ -67,4 +70,13 @@ func apply() -> void:
 		if light is DirectionalLight3D:
 			light.shadow_enabled = quality > 0
 			light.directional_shadow_max_distance = 150.0 if quality < 2 else 300.0
+	# environment effects (F7.4, F7.6): glow from medium, SSAO and SSR on high
+	for we in get_tree().get_nodes_in_group(&"world_env"):
+		var env: Environment = (we as WorldEnvironment).environment
+		if env:
+			env.glow_enabled = quality >= 1
+			env.ssao_enabled = quality >= 2
+			env.ssr_enabled = quality >= 2
+	for n in get_tree().get_nodes_in_group(&"quality_listener"):
+		n.apply_quality(quality)
 	changed.emit()
