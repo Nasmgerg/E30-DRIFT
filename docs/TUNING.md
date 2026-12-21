@@ -4,6 +4,10 @@ One row per change: what, from what to what, and how it felt. Newest entry first
 
 | Date | Parameter | Old → new | Feel (keyboard / gamepad) | Keep? |
 | --- | --- | --- | --- | --- |
+| 2026-12-21 | coefficient_of_friction["Road"] | 2.5 → 2.25 | user: 2.5 too sticky without handbrake; straight-line stability now comes from the drift assist, so grip can go back down. Bot test: holds a 30 deg drift about 4 s of 6 | test |
+| 2026-12-21 | handbrake (new controller) | GEVP: full force + clutch in → 50 % force, clutch stays out | user: handbrake was just a second brake and did not help drifting | test |
+| 2026-12-21 | drift assist (new) | straight yaw damping 3.0, handbrake kick 1.6 rad/s × 5.0, spin guard from 50 deg, drift push 2 m/s² | all values are exported on the DriftAssist node | test |
+| 2026-12-21 | coefficient_of_friction["Road"] | 2.0 → 2.5 | fixes the high-speed spin: at 2.0 the rear tyres kept about 25-45 % wheelspin in 3rd gear, lost side grip and the car spun at about 115 km/h. At 2.5: straight to 155 km/h, power oversteer at 60 km/h still works (headless test) | test (needs a feel check) |
 | 2026-12-20 | max_torque | 800 → 600 Nm | rear wheels spun up even when driving straight, car snapped left or right at random | test |
 | 2026-12-20 | vehicle_mass | 1200 → 1300 kg | closer to the demo car, a bit more traction | test |
 | 2026-12-20 | front / rear tyre width | 225 / 225 → 245 / 275 mm | 225 rear gave much less grip than the demo car (275) | test |

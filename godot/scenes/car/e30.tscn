@@ -77,7 +77,7 @@ tire_stiffnesses = {
 coefficient_of_friction = {
 "Dirt": 1.4,
 "Grass": 1.0,
-"Road": 2.0
+"Road": 2.25
 }
 longitudinal_grip_ratio = {
 "Dirt": 0.56,

@@ -1,0 +1,131 @@
+[gd_scene format=3]
+
+[ext_resource type="PackedScene" path="res://scenes/car/e30.tscn" id="1_car"]
+[ext_resource type="Script" path="res://scripts/vehicle/e30_controller.gd" id="2_ctrl"]
+[ext_resource type="PackedScene" path="res://addons/gevp/scenes/engine_sound.tscn" id="3_snd"]
+[ext_resource type="PackedScene" path="res://addons/gevp/scenes/smoke_effect.tscn" id="4_smoke"]
+[ext_resource type="Script" path="res://addons/gevp/scripts/gui.gd" id="5_gui"]
+[ext_resource type="Script" path="res://addons/gevp/scripts/camera.gd" id="6_cam"]
+[ext_resource type="Script" path="res://addons/gevp/scripts/debug.gd" id="7_dbg"]
+[ext_resource type="Script" path="res://addons/gevp/scripts/debug_ui.gd" id="8_dbgui"]
+[ext_resource type="Script" path="res://scripts/vehicle/drift_assist.gd" id="9_assist"]
+[ext_resource type="Script" path="res://scripts/test/drift_pad.gd" id="10_pad"]
+
+[sub_resource type="ProceduralSkyMaterial" id="sky_mat"]
+sky_horizon_color = Color(0.75, 0.72, 0.68, 1)
+ground_horizon_color = Color(0.75, 0.72, 0.68, 1)
+
+[sub_resource type="Sky" id="sky"]
+sky_material = SubResource("sky_mat")
+
+[sub_resource type="Environment" id="env"]
+background_mode = 2
+sky = SubResource("sky")
+ambient_light_source = 3
+tonemap_mode = 2
+
+[sub_resource type="FastNoiseLite" id="noise"]
+frequency = 0.2
+
+[sub_resource type="NoiseTexture2D" id="asphalt_tex"]
+seamless = true
+noise = SubResource("noise")
+
+[sub_resource type="StandardMaterial3D" id="asphalt"]
+albedo_color = Color(0.22, 0.22, 0.23, 1)
+albedo_texture = SubResource("asphalt_tex")
+roughness = 0.9
+uv1_scale = Vector3(0.5, 0.5, 0.5)
+uv1_triplanar = true
+
+[sub_resource type="PlaneMesh" id="pad_mesh"]
+material = SubResource("asphalt")
+size = Vector2(2000, 2000)
+
+[sub_resource type="BoxShape3D" id="pad_shape"]
+size = Vector3(2000, 1, 2000)
+
+[node name="DriftPad" type="Node3D"]
+
+[node name="WorldEnvironment" type="WorldEnvironment" parent="."]
+environment = SubResource("env")
+
+[node name="Sun" type="DirectionalLight3D" parent="."]
+transform = Transform3D(0.866025, -0.353553, 0.353553, 0, 0.707107, 0.707107, -0.5, -0.612372, 0.612372, 0, 10, 0)
+shadow_enabled = true
+
+[node name="Ground" type="StaticBody3D" parent="." groups=["Road"]]
+
+[node name="Mesh" type="MeshInstance3D" parent="Ground"]
+mesh = SubResource("pad_mesh")
+
+[node name="Collision" type="CollisionShape3D" parent="Ground"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.5, 0)
+shape = SubResource("pad_shape")
+
+[node name="Markings" type="Node3D" parent="."]
+script = ExtResource("10_pad")
+
+[node name="Controller" type="Node3D" parent="." node_paths=PackedStringArray("vehicle_node")]
+script = ExtResource("2_ctrl")
+vehicle_node = NodePath("E30")
+
+[node name="E30" parent="Controller" instance=ExtResource("1_car")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.6, 0)
+
+[node name="DriftAssist" type="Node" parent="Controller/E30"]
+script = ExtResource("9_assist")
+
+[node name="EngineSound" parent="Controller/E30" node_paths=PackedStringArray("vehicle") instance=ExtResource("3_snd")]
+vehicle = NodePath("..")
+
+[node name="Smoke" parent="Controller/E30" node_paths=PackedStringArray("vehicle") instance=ExtResource("4_smoke")]
+vehicle = NodePath("..")
+
+[node name="Camera3D" type="Camera3D" parent="." node_paths=PackedStringArray("follow_this")]
+transform = Transform3D(1, 0, 0, 0, 0.989776, 0.142629, 0, -0.142629, 0.989776, 0, 4, 8)
+script = ExtResource("6_cam")
+follow_distance = 8
+follow_height = 4
+follow_this = NodePath("../Controller/E30")
+
+[node name="GUI" type="Control" parent="." node_paths=PackedStringArray("vehicle")]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+script = ExtResource("5_gui")
+vehicle = NodePath("../Controller/E30")
+
+[node name="VBoxContainer" type="VBoxContainer" parent="GUI"]
+layout_mode = 1
+offset_left = 16.0
+offset_top = 16.0
+offset_right = 216.0
+offset_bottom = 116.0
+
+[node name="Speed" type="Label" parent="GUI/VBoxContainer"]
+layout_mode = 2
+
+[node name="RPM" type="Label" parent="GUI/VBoxContainer"]
+layout_mode = 2
+
+[node name="Gear" type="Label" parent="GUI/VBoxContainer"]
+layout_mode = 2
+
+[node name="Debug" type="Node" parent="." node_paths=PackedStringArray("vehicle")]
+script = ExtResource("7_dbg")
+vehicle = NodePath("../Controller/E30")
+
+[node name="DebugUI" type="Control" parent="Debug"]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+script = ExtResource("8_dbgui")
