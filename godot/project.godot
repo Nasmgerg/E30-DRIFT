@@ -477,7 +477,6 @@ DebugPrevious={
 "script": null
 )]
 }
-
 reset_car={
 "deadzone": 0.5,
 "events": [Object(InputEventKey,

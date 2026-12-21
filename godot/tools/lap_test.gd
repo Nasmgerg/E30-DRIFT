@@ -2,7 +2,7 @@ extends Node
 # Headless lap test on the rough track (F3.8): a simple bot follows the centreline
 # using the real input actions, and the test reports checkpoints, lap time, the
 # lowest height above the road and the largest distance from the centreline.
-# Usage: godot --headless --fixed-fps 120 --path godot res://tools/lap_test.tscn -- [laps] [max_kmh] [nosteer_from_index] [scene]
+# Usage: godot --headless --fixed-fps 120 --path godot res://tools/lap_test.tscn -- [laps] [max_kmh] [nosteer_from_index] [scene] [clean]
 #   nosteer_from_index: wall test, the bot stops steering from this centreline point (2 m apart) for 120 m (-1 = off)
 #   scene: default res://scenes/track/track_test.tscn; with res://scenes/race/race.tscn it also tests the
 #   RaceManager (reset at 25 s, a forced handbrake slide at the start of lap 2, lap and drift results)
@@ -19,6 +19,7 @@ var min_h := 99.0
 var wall_contacts := 0
 var near_idx := 0
 var reset_test_done := false
+var clean := false   # "clean" argument: no reset and no forced slide in the race scene
 var max_drift_pts := 0.0
 var drift_frames := 0
 var banked: Array = []
@@ -31,6 +32,7 @@ func _ready() -> void:
 	if args.size() > 0: laps_wanted = int(args[0])
 	if args.size() > 1: max_kmh = float(args[1])
 	if args.size() > 2: nosteer_at = int(args[2])
+	clean = args.has("clean")
 	path = JSON.parse_string(FileAccess.get_file_as_string("res://tools/track_centerline_godot.json"))
 	var scene_path := "res://scenes/track/track_test.tscn"
 	if args.size() > 3: scene_path = args[3]
@@ -94,7 +96,7 @@ func _physics_process(delta: float) -> void:
 	if has_node("Race/RaceManager"):
 		var rm = get_node("Race/RaceManager")
 		max_drift_pts = maxf(max_drift_pts, rm.drift_points)
-		if drift_frames == 0 and rm.lap_count == 1 and best < 12 and kmh > 35.0:
+		if not clean and drift_frames == 0 and rm.lap_count == 1 and best < 12 and kmh > 35.0:
 			drift_frames += 1
 		if drift_frames > 0 and drift_frames < 240:
 			drift_frames += 1
@@ -114,7 +116,7 @@ func _physics_process(delta: float) -> void:
 	if v_wall_test and best >= nosteer_at + 60:
 		v_wall_test = false
 	# reset test (race scene only): at 25 s press reset_car once and report the jump
-	if not reset_test_done and t > 25.0 and has_node("Race/RaceManager"):
+	if not clean and not reset_test_done and t > 25.0 and has_node("Race/RaceManager"):
 		reset_test_done = true
 		var before := car.global_position
 		var ev := InputEventAction.new(); ev.action = &"reset_car"; ev.pressed = true

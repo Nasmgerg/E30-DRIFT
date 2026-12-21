@@ -1,0 +1,11 @@
+[gd_resource type="ShaderMaterial" format=3]
+
+[ext_resource type="Shader" path="res://assets/materials/car_lens.gdshader" id="1"]
+[ext_resource type="Texture2D" path="res://assets/car/textures/BMW_E30_M3_LENS_COLOR.png" id="2"]
+[ext_resource type="Texture2D" path="res://assets/car/textures/BMW_E30_M3_LENS_NORMAL.png" id="3"]
+
+[resource]
+resource_name = "CarLens"
+shader = ExtResource("1")
+shader_parameter/lens_color = ExtResource("2")
+shader_parameter/lens_normal = ExtResource("3")

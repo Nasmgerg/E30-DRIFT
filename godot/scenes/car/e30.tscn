@@ -15,6 +15,15 @@
 [ext_resource type="PackedScene" path="res://assets/car/caliper_rl.gltf" id="c_rl"]
 [ext_resource type="PackedScene" path="res://assets/car/wheel_rr.gltf" id="w_rr"]
 [ext_resource type="PackedScene" path="res://assets/car/caliper_rr.gltf" id="c_rr"]
+[ext_resource type="Material" path="res://assets/materials/car_paint.tres" id="m_paint"]
+[ext_resource type="Material" path="res://assets/materials/car_plastic.tres" id="m_plastic"]
+[ext_resource type="Material" path="res://assets/materials/car_chrome.tres" id="m_chrome"]
+[ext_resource type="Material" path="res://assets/materials/car_glass.tres" id="m_glass"]
+[ext_resource type="Material" path="res://assets/materials/car_mirror.tres" id="m_mirror"]
+[ext_resource type="Material" path="res://assets/materials/car_lamp_reflector.tres" id="m_lampref"]
+[ext_resource type="Material" path="res://assets/materials/car_headlight_reflector.tres" id="m_headref"]
+[ext_resource type="Material" path="res://assets/materials/car_lens.tres" id="m_lens"]
+[ext_resource type="Material" path="res://assets/materials/car_bulb.tres" id="m_bulb"]
 
 [sub_resource type="Curve" id="Curve_bt7kc"]
 _data = [Vector2(0, 0.494505), 0.0, 2.04495, 0, 0, Vector2(0.767241, 1), 0.0, 0.0, 0, 0, Vector2(1, 0.758242), -2.03956, 0.0, 0, 0]
@@ -22,15 +31,6 @@ point_count = 3
 
 [sub_resource type="BoxShape3D" id="BoxShape3D_body"]
 size = Vector3(1.7, 0.8, 4.3)
-
-[sub_resource type="StandardMaterial3D" id="Mat_paint"]
-resource_name = "E30 paint red"
-albedo_color = Color(0.32, 0.012, 0.02, 1)
-metallic = 0.35
-roughness = 0.3
-clearcoat_enabled = true
-clearcoat = 1.0
-clearcoat_roughness = 0.05
 
 [node name="E30" type="RigidBody3D" node_paths=PackedStringArray("front_left_wheel", "front_right_wheel", "rear_left_wheel", "rear_right_wheel")]
 script = ExtResource("1_vehicle")
@@ -40,8 +40,8 @@ rear_left_wheel = NodePath("WheelRearLeft")
 rear_right_wheel = NodePath("WheelRearRight")
 collision_layer = 4
 collision_mask = 3
-steering_slip_assist = 0.35
-countersteer_assist = 0.45
+steering_slip_assist = 10.0
+countersteer_assist = 0.0
 max_steering_angle = 0.85
 stability_yaw_engage_angle = 0.1
 stability_yaw_strength = 2.0
@@ -57,8 +57,9 @@ reverse_ratio = 3.28
 shift_time = 0.25
 front_variable_split = 0.5
 vehicle_mass = 1300.0
-countersteer_speed = 8.0
-steering_speed = 3.0
+countersteer_speed = 200.0
+steering_speed = 200.0
+steering_exponent = 1.0
 front_weight_distribution = 0.526
 center_of_gravity_height_offset = -0.14
 front_resting_ratio = 0.6
@@ -167,8 +168,28 @@ wheel = NodePath("../RearRightWheel")
 
 [node name="Model" parent="WheelRearRight/Caliper" instance=ExtResource("c_rr")]
 
+; Body surfaces: 0 paint, 1 plastic, 2 chrome, 3 windows, 4 blackout, 5 mirror glass,
+; 6 lamp reflectors, 7 headlight reflectors, 8 emblems, 9 lenses.
 [node name="CAR_Body" parent="Body"]
-surface_material_override/0 = SubResource("Mat_paint")
-surface_material_override/5 = SubResource("Mat_paint")
+surface_material_override/0 = ExtResource("m_paint")
+surface_material_override/1 = ExtResource("m_plastic")
+surface_material_override/2 = ExtResource("m_chrome")
+surface_material_override/3 = ExtResource("m_glass")
+surface_material_override/5 = ExtResource("m_mirror")
+surface_material_override/6 = ExtResource("m_lampref")
+surface_material_override/7 = ExtResource("m_headref")
+surface_material_override/9 = ExtResource("m_lens")
+
+[node name="LAMP-bulb-inner-L" parent="Body/CAR_Body"]
+surface_material_override/0 = ExtResource("m_bulb")
+
+[node name="LAMP-bulb-inner-R" parent="Body/CAR_Body"]
+surface_material_override/0 = ExtResource("m_bulb")
+
+[node name="LAMP-bulb-outer-L" parent="Body/CAR_Body"]
+surface_material_override/0 = ExtResource("m_bulb")
+
+[node name="LAMP-bulb-outer-R" parent="Body/CAR_Body"]
+surface_material_override/0 = ExtResource("m_bulb")
 
 [editable path="Body"]

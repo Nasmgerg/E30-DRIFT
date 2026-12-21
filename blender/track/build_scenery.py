@@ -207,10 +207,13 @@ def build_terrain(frames):
 
 
 def tree_meshes():
-    """Low-poly pine (about 60 tris) and cherry tree (about 400 tris), 1 unit = 1 m."""
+    """Tree meshes, 1 unit = 1 m. Pine: four slim smooth tiers like the pines in the
+    render. Cherry: a branching trunk with blossom cards (alpha texture in Godot)."""
+    from mathutils import Matrix
     col = bpy.data.collections.get("SCN_Trees") or bpy.data.collections.new("SCN_Trees")
     if col.name not in bpy.context.scene.collection.children:
         bpy.context.scene.collection.children.link(col)
+
     def mat(name, rgb):
         m = bpy.data.materials.get(name) or bpy.data.materials.new(name)
         m.diffuse_color = (*rgb, 1.0)
@@ -218,55 +221,87 @@ def tree_meshes():
         m.node_tree.nodes["Principled BSDF"].inputs["Base Color"].default_value = (*rgb, 1.0)
         m.node_tree.nodes["Principled BSDF"].inputs["Roughness"].default_value = 0.9
         return m
-    bark, needles, blossom = mat("SCN_Bark", (0.16, 0.1, 0.07)), mat("SCN_Needles", (0.05, 0.11, 0.06)), mat("SCN_Blossom", (0.95, 0.62, 0.72))
+    bark, needles, blossom = mat("SCN_Bark", (0.05, 0.035, 0.03)), mat("SCN_Needles", (0.025, 0.05, 0.03)), mat("SCN_Blossom", (0.95, 0.62, 0.72))
 
-    # pine: trunk + three stacked cones
-    bm = bmesh.new()
-    bmesh.ops.create_cone(bm, cap_ends=True, segments=6, radius1=0.25, radius2=0.18, depth=2.0,
-                          matrix=__import__("mathutils").Matrix.Translation((0, 0, 1.0)))
-    for f in bm.faces:
-        f.material_index = 0
-    for k, (z, r, d) in enumerate([(3.6, 2.6, 4.0), (5.8, 2.0, 3.6), (7.8, 1.3, 3.2)]):
-        geom = bmesh.ops.create_cone(bm, cap_ends=True, segments=8, radius1=r, radius2=0.0, depth=d,
-                                     matrix=__import__("mathutils").Matrix.Translation((0, 0, z)))
-        for f in {f for v in geom["verts"] for f in v.link_faces}:
-            f.material_index = 1
-    pine = bpy.data.meshes.get("SCN_Pine") or bpy.data.meshes.new("SCN_Pine")
-    pine.materials.clear()
-    pine.materials.append(bark)
-    pine.materials.append(needles)
-    bm.to_mesh(pine)
-    bm.free()
+    def tube(bm, p0, p1, r0, r1, seg, index):
+        """Tapered open tube between two points."""
+        axis = (p1 - p0)
+        rot = axis.to_track_quat('Z', 'Y').to_matrix()
+        rings = []
+        for p, r in ((p0, r0), (p1, r1)):
+            rings.append([bm.verts.new(p + rot @ Vector((math.cos(k / seg * math.tau) * r, math.sin(k / seg * math.tau) * r, 0))) for k in range(seg)])
+        for k in range(seg):
+            f = bm.faces.new((rings[0][k], rings[0][(k + 1) % seg], rings[1][(k + 1) % seg], rings[1][k]))
+            f.material_index = index
+            f.smooth = True
 
-    # cherry: trunk, two branches, five blossom blobs
+    def finish(bm, name, mats):
+        me = bpy.data.meshes.get(name) or bpy.data.meshes.new(name)
+        me.materials.clear()
+        for m in mats:
+            me.materials.append(m)
+        bm.to_mesh(me)
+        bm.free()
+        return me
+
+    # pine: (base height, base radius, tier height)
     bm = bmesh.new()
-    M = __import__("mathutils").Matrix
-    bmesh.ops.create_cone(bm, cap_ends=True, segments=6, radius1=0.22, radius2=0.14, depth=2.6, matrix=M.Translation((0, 0, 1.3)))
-    for f in bm.faces:
-        f.material_index = 0
-    rnd = random.Random(7)
-    for k in range(6):
-        a = k / 6 * math.tau + rnd.uniform(-0.3, 0.3)
-        c = Vector((math.cos(a) * 1.5, math.sin(a) * 1.5, 3.4 + rnd.uniform(-0.3, 0.8)))
-        if k == 5:
-            c = Vector((0, 0, 4.6))
-        geom = bmesh.ops.create_icosphere(bm, subdivisions=2, radius=1.0,
-                                          matrix=M.Translation(c) @ M.Diagonal((1.5, 1.5, 1.05, 1.0)))
-        for f in {f for v in geom["verts"] for f in v.link_faces}:
+    bm.loops.layers.uv.new("UVMap")
+    tube(bm, Vector((0, 0, -0.5)), Vector((0, 0, 2.0)), 0.24, 0.2, 6, 0)
+    seg = 12
+    for z, r, h in ((1.1, 2.35, 4.4), (3.7, 1.95, 4.0), (6.2, 1.5, 3.6), (8.4, 1.0, 3.8)):
+        tip = bm.verts.new((0, 0, z + h))
+        under = bm.verts.new((0, 0, z + 0.5))
+        ring = [bm.verts.new((math.cos(k / seg * math.tau) * r, math.sin(k / seg * math.tau) * r, z)) for k in range(seg)]
+        for k in range(seg):
+            f = bm.faces.new((ring[k], ring[(k + 1) % seg], tip))
+            f.material_index, f.smooth = 1, True
+        for k in range(seg):
+            f = bm.faces.new((ring[(k + 1) % seg], ring[k], under))
             f.material_index = 1
-    cherry = bpy.data.meshes.get("SCN_Cherry") or bpy.data.meshes.new("SCN_Cherry")
-    cherry.materials.clear()
-    cherry.materials.append(bark)
-    cherry.materials.append(blossom)
-    bm.to_mesh(cherry)
-    bm.free()
+    pine = finish(bm, "SCN_Pine", (bark, needles))
+
+    # cherry: recursive branches, blossom cards around the outer branches
+    bm = bmesh.new()
+    uv = bm.loops.layers.uv.new("UVMap")
+    rnd = random.Random(11)
+    tips = []
+
+    def branch(p, d, length, r, depth):
+        q = p + d * length
+        tube(bm, p, q, r, r * 0.68, 6 if depth < 2 else 4, 0)
+        if depth >= 2:
+            tips.append(q)
+            tips.append(p.lerp(q, 0.5))
+        if depth == 4:
+            return
+        n = 3 if depth < 2 else 2
+        turn = rnd.uniform(0, math.tau)
+        for k in range(n):
+            a = turn + k / n * math.tau + rnd.uniform(-0.4, 0.4)
+            side = Vector((math.cos(a), math.sin(a), 0))
+            nd = (d * rnd.uniform(0.55, 0.9) + side * rnd.uniform(0.65, 1.0) + Vector((0, 0, 0.12))).normalized()
+            branch(q, nd, length * rnd.uniform(0.62, 0.8), r * 0.62, depth + 1)
+    branch(Vector((0, 0, -0.4)), Vector((0.05, 0.02, 1)).normalized(), 2.3, 0.2, 0)
+    for t in tips:
+        size = rnd.uniform(0.9, 1.35)
+        m = Matrix.Translation(t + Vector((rnd.uniform(-0.25, 0.25), rnd.uniform(-0.25, 0.25), rnd.uniform(-0.1, 0.3)))) \
+            @ Matrix.Rotation(rnd.uniform(0, math.tau), 4, 'Z') @ Matrix.Rotation(rnd.uniform(0.3, 1.5), 4, 'X')
+        quad = [bm.verts.new(m @ Vector((x * size / 1.0, y * size / 1.0, 0))) for x, y in ((-0.7, -0.7), (0.7, -0.7), (0.7, 0.7), (-0.7, 0.7))]
+        f = bm.faces.new(quad)
+        f.material_index = 1
+        for loop, c in zip(f.loops, ((0, 0), (1, 0), (1, 1), (0, 1))):
+            loop[uv].uv = c
+    cherry = finish(bm, "SCN_Cherry", (bark, blossom))
+
     for name, me in (("SCN_Pine", pine), ("SCN_Cherry", cherry)):
         ob = bpy.data.objects.get(name) or bpy.data.objects.new(name, me)
         ob.data = me
         if ob.name not in col.objects:
             col.objects.link(ob)
         ob.location = (-400, 0, 0) if name == "SCN_Pine" else (-410, 0, 0)   # out of the way; export moves them to 0
-    return len(pine.polygons), len(cherry.polygons)
+    tris = lambda me: sum(len(p.vertices) - 2 for p in me.polygons)
+    return tris(pine), tris(cherry)
 
 
 def scatter(kd, frames, terrain_obj):
@@ -363,7 +398,7 @@ def build():
     kd, natural, faces = build_terrain(frames)
     pine_tris, cherry_tris = tree_meshes()
     n_pine, n_cherry = scatter(kd, frames, bpy.data.objects["TRK_Terrain-col"])
-    return {"terrain_faces": faces, "pine_faces": pine_tris, "cherry_faces": cherry_tris, "pines": n_pine, "cherries": n_cherry}
+    return {"terrain_faces": faces, "pine_tris": pine_tris, "cherry_tris": cherry_tris, "pines": n_pine, "cherries": n_cherry}
 
 
 result = build()

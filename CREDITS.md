@@ -14,10 +14,36 @@
 
 - All game sounds (engine loops, tyre squeal, impact) are synthesised for this project by `tools/audio/synth_sounds.py`; no third-party sound files are used. They are covered by the project's MIT license.
 
-## Render scene assets
+## Scenery
 
-- _(to be checked in step F0.4: HDRI, textures, fonts from the original render scene, if they are used in the game)_
+- Track, terrain, trees, mountains, city lights, the sunset sky and its clouds were made for this project in Blender (procedural materials, no third-party HDRI or textures). The icon, the smoke and the blossom textures are original too. They are covered by the project's MIT license.
 
 ## Trademarks
 
 BMW and M3 are trademarks of BMW AG. This is an unofficial, non-commercial fan project.
+
+## Godot Easy Vehicle Physics license
+
+MIT License
+
+Copyright (c) 2024 David Shoemaker
+Copyright (c) 2021 Dechode
+Copyright (c) 2024 Baron Wittman
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.

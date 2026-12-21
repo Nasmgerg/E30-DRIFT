@@ -2,13 +2,31 @@
 
 A small arcade drift game made with **Godot 4.8**: a red BMW M3 E30 EVO on a closed Japanese mountain road at sunset, with lap times and drift scoring.
 
-> Work in progress. Status, plan and devlog: see [`docs/DEVLOG.md`](docs/DEVLOG.md).
+![Drifting on the downhill straight](docs/screenshots/drift.png)
 
-## How to play (v0.1 test build)
+| | |
+| --- | --- |
+| ![The car](docs/screenshots/front.png) | ![Final corner](docs/screenshots/final_corner.png) |
 
-1. Unzip `E30-Drift-v0.1-windows.zip` anywhere and run `E30-Drift.exe` (Windows 10/11, 64-bit). Keep the `.exe` and the `.pck` file together.
+> Work in progress: v0.1 test build. Plan and history: [`docs/DEVLOG.md`](docs/DEVLOG.md).
+
+## Features
+
+- Arcade drift handling for keyboard and gamepad, with a drift assist
+- 1.5 km closed touge loop built in Blender: 15 corners, two hairpins, a 270 m downhill straight
+- Lap timer, saved best lap, drift score with a combo multiplier
+- Chase and bonnet camera, engine sound, tyre squeal, smoke, skid marks, headlights and working brake lights
+- Sunset sky, cherry trees and falling petals from the original Blender render scene
+- Three graphics levels
+
+## How to play
+
+1. Unzip `E30-Drift-v0.1-windows.zip` anywhere and run `E30-Drift.exe`. Keep all files of the folder together.
 2. Start a race, cross the start line, drive the loop. Checkpoints must be passed in order.
 3. Best lap and best drift lap are saved on your PC (`%APPDATA%\Godot\app_userdata\E30 Drift`).
+
+Windows may show a SmartScreen warning, because the game is not code-signed: *More info > Run anyway*.
+Needs 64-bit Windows 10/11 and a graphics card with Direct3D 12 or Vulkan. If it runs slowly, set Graphics to Low in Settings.
 
 | Action | Keyboard | Gamepad |
 | --- | --- | --- |
@@ -18,14 +36,6 @@ A small arcade drift game made with **Godot 4.8**: a red BMW M3 E30 EVO on a clo
 | Reset to last checkpoint | Backspace | B |
 | Camera (chase / bonnet) | V | RB |
 | Pause | Esc | Start |
-
-## Planned features
-
-- Arcade drift handling (keyboard and gamepad)
-- Closed touge-style loop track built in Blender (done: 1.5 km, terrain, trees, sunset sky)
-- Lap timer, best lap, drift score with combo multiplier (done in v0.1)
-- Chase and bonnet camera, engine sound, tyre squeal, smoke and skid marks (done)
-- Windows build (download from Releases)
 
 ## Tech
 

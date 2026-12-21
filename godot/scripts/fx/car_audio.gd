@@ -83,6 +83,7 @@ func _update_engine(delta: float) -> void:
 func _set_voice(p: AudioStreamPlayer3D, weight: float, pitch: float, base_db: float) -> void:
 	# equal-power crossfade
 	var g := sqrt(clampf(weight, 0.0, 1.0))
+	p.stream_paused = g <= 0.001   # silent loops cost no mixing
 	p.volume_db = base_db + linear_to_db(g) if g > 0.001 else -80.0
 	p.pitch_scale = pitch
 
@@ -99,6 +100,7 @@ func _update_squeal(delta: float) -> void:
 			level = maxf(level, clampf((s - squeal_slip_start) / (squeal_slip_full - squeal_slip_start), 0.0, 1.0))
 	_squeal_level = lerpf(_squeal_level, level, 1.0 - exp(-12.0 * delta))
 	_squeal.volume_db = squeal_volume_db + linear_to_db(_squeal_level) if _squeal_level > 0.01 else -80.0
+	_squeal.stream_paused = _squeal_level <= 0.01
 	_squeal.pitch_scale = 0.92 + 0.16 * _squeal_level
 
 

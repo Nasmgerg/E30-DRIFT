@@ -35,5 +35,6 @@ void fragment() {
 	vec3 col = mix(grass, earth, smoothstep(0.25, 0.45, slope + (n2 - 0.5) * 0.15));
 	col = mix(col, rock, smoothstep(0.5, 0.75, slope + (n - 0.5) * 0.2));
 	ALBEDO = col * (0.85 + 0.3 * n2);
-	ROUGHNESS = 0.95;
+	ROUGHNESS = 1.0;
+	SPECULAR = 0.1;
 }

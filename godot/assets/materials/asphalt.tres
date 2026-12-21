@@ -29,9 +29,9 @@ noise = SubResource("noise_n")
 
 [resource]
 resource_name = "Asphalt"
-albedo_color = Color(0.16, 0.16, 0.165, 1)
+albedo_color = Color(0.27, 0.265, 0.27, 1)
 albedo_texture = SubResource("tex_a")
-roughness = 0.78
+roughness = 0.85
 normal_enabled = true
 normal_scale = 0.5
 normal_texture = SubResource("tex_n")

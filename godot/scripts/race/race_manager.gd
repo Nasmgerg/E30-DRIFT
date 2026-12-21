@@ -106,7 +106,10 @@ func reset_car() -> void:
 		return
 	var xf := _last_checkpoint.global_transform
 	if _last_checkpoint.is_in_group(&"checkpoints"):
-		xf.origin += Vector3.DOWN * 1.9   # gates sit 2.5 m above the road; the car goes 0.6 m above it
+		xf.origin += Vector3.DOWN * 2.38   # gates sit 2.5 m above the road
+	else:
+		xf.origin += Vector3.DOWN * 0.48   # SPAWN sits 0.6 m above it
+	# either way the car is set down 12 cm above its rest height, so it does not drop
 	car.global_transform = Transform3D(xf.basis.orthonormalized(), xf.origin)
 	car.linear_velocity = Vector3.ZERO
 	car.angular_velocity = Vector3.ZERO

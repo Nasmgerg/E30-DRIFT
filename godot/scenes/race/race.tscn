@@ -7,7 +7,7 @@
 [ext_resource type="Script" path="res://scripts/fx/car_audio.gd" id="5_snd"]
 [ext_resource type="Script" path="res://scripts/fx/car_lights.gd" id="12_lights"]
 [ext_resource type="Script" path="res://scripts/fx/skid_marks.gd" id="13_skid"]
-[ext_resource type="PackedScene" path="res://addons/gevp/scenes/smoke_effect.tscn" id="6_smoke"]
+[ext_resource type="Script" path="res://scripts/fx/tire_smoke.gd" id="6_smoke"]
 [ext_resource type="Script" path="res://scripts/vehicle/chase_camera.gd" id="7_cam"]
 [ext_resource type="Script" path="res://scripts/race/race_manager.gd" id="8_race"]
 [ext_resource type="Script" path="res://scripts/ui/hud.gd" id="9_hud"]
@@ -37,10 +37,9 @@ script = ExtResource("5_snd")
 [node name="CarLights" type="Node3D" parent="Controller/E30"]
 script = ExtResource("12_lights")
 
-[node name="Smoke" parent="Controller/E30" node_paths=PackedStringArray("vehicle") instance=ExtResource("6_smoke")]
+[node name="Smoke" type="GPUParticles3D" parent="Controller/E30" node_paths=PackedStringArray("vehicle")]
+script = ExtResource("6_smoke")
 vehicle = NodePath("..")
-longitudinal_slip_threshold = 0.35
-lateral_slip_threshold = 0.35
 
 [node name="SkidMarks" type="Node3D" parent="." node_paths=PackedStringArray("vehicle")]
 script = ExtResource("13_skid")

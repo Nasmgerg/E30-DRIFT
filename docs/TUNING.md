@@ -4,6 +4,11 @@ One row per change: what, from what to what, and how it felt. Newest entry first
 
 | Date | Parameter | Old → new | Feel (keyboard / gamepad) | Keep? |
 | --- | --- | --- | --- | --- |
+| 2026-12-21 | drift assist (rewritten) | kick + spin guard -> slip-angle controller: neutral 30 deg, steering +/-14 deg, handbrake 36 deg, turn_accel 4.5, drift_push_accel 1.4 | keyboard bot: entry peaks 37-43 deg for any handbrake length at 50-110 km/h, 0 spins (old: 43-64 deg) | test |
+| 2026-12-21 | steering (new controller) | fixed 0.85 rad lock -> lock limited by speed (grip_accel 13, extra_angle_deg 5), steer_in 0.18 s, steer_out 0.10 s; drift_countersteer 0.85, drift_trim_deg 10 | keyboard bot: 7 laps, 0 spins | test |
+| 2026-12-21 | handbrake_strength | 0.5 -> 0.35 | starts the slide without killing the speed | test |
+| 2026-12-21 | GEVP steering filters | countersteer_assist 0.45 -> 0, steering_slip_assist 0.35 -> 10 (off), steering_speed / countersteer_speed -> 200 (off) | they fought the new controller | keep |
+| 2026-12-21 | coefficient_of_friction["Road"] | tried 2.0 / 2.25 / 2.5 with the new controller | 2.0 slides a little more (1 wall touch in 2 laps), 2.5 is worse (5 hits, 1 reset); stays 2.25 | keep |
 | 2026-12-21 | coefficient_of_friction["Road"] | 2.5 → 2.25 | user: 2.5 too sticky without handbrake; straight-line stability now comes from the drift assist, so grip can go back down. Bot test: holds a 30 deg drift about 4 s of 6 | test |
 | 2026-12-21 | handbrake (new controller) | GEVP: full force + clutch in → 50 % force, clutch stays out | user: handbrake was just a second brake and did not help drifting | test |
 | 2026-12-21 | drift assist (new) | straight yaw damping 3.0, handbrake kick 1.6 rad/s × 5.0, spin guard from 50 deg, drift push 2 m/s² | all values are exported on the DriftAssist node | test |

@@ -3,7 +3,7 @@ extends Node
 ## Graphics quality: 0 = low, 1 = medium, 2 = high.
 ## Low: no sun shadows, 75 % 3D resolution, FXAA, no glow, no tree shadows.
 ## Medium: shadows, MSAA 2x, glow, cherry tree shadows.
-## High: MSAA 4x, longer shadow distance, SSAO, SSR, all tree shadows.
+## High: MSAA 4x, longer shadow distance, SSAO, all tree shadows.
 
 signal changed
 
@@ -53,6 +53,7 @@ func apply() -> void:
 			DisplayServer.window_set_mode(mode)
 		DisplayServer.window_set_vsync_mode(DisplayServer.VSYNC_ENABLED if vsync else DisplayServer.VSYNC_DISABLED)
 	var vp := get_viewport()
+	vp.positional_shadow_atlas_size = 1024   # only the headlight uses it, with no casters
 	match quality:
 		0:
 			vp.msaa_3d = Viewport.MSAA_DISABLED
@@ -69,14 +70,15 @@ func apply() -> void:
 	for light in get_tree().get_nodes_in_group(&"sun"):
 		if light is DirectionalLight3D:
 			light.shadow_enabled = quality > 0
-			light.directional_shadow_max_distance = 150.0 if quality < 2 else 300.0
-	# environment effects (F7.4, F7.6): glow from medium, SSAO and SSR on high
+			light.directional_shadow_max_distance = 130.0 if quality < 2 else 220.0
+			light.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS if quality < 2 else DirectionalLight3D.SHADOW_PARALLEL_4_SPLITS
+	# environment effects (F7.4, F7.6): glow from medium, SSAO on high; no SSR,
+	# the matt asphalt shows no reflections but they cost the most
 	for we in get_tree().get_nodes_in_group(&"world_env"):
 		var env: Environment = (we as WorldEnvironment).environment
 		if env:
 			env.glow_enabled = quality >= 1
 			env.ssao_enabled = quality >= 2
-			env.ssr_enabled = quality >= 2
 	for n in get_tree().get_nodes_in_group(&"quality_listener"):
 		n.apply_quality(quality)
 	changed.emit()

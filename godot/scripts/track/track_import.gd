@@ -28,6 +28,9 @@ const MATERIALS := {
 	"TRK_Terrain": "res://assets/materials/terrain.tres",
 	"ENV-Mountain": "res://assets/materials/mountain.tres",
 	"ENV-CityLights": "res://assets/materials/city_lights.tres",
+	"SCN_Needles": "res://assets/materials/pine_needles.tres",
+	"SCN_Bark": "res://assets/materials/bark.tres",
+	"SCN_Blossom": "res://assets/materials/blossom.tres",
 }
 
 

@@ -10,6 +10,7 @@ const CONTROLS := "W / Up: throttle    S / Down: brake    A D / Left Right: stee
 var _main: VBoxContainer
 var _settings: VBoxContainer
 var _credits: VBoxContainer
+var _around: Array[Control] = []   # title and help texts, hidden on the tall Credits page
 
 
 func _ready() -> void:
@@ -59,10 +60,14 @@ func _ready() -> void:
 	_credits = VBoxContainer.new()
 	_credits.add_child(UiStyle.label("Credits", 32))
 	var text := RichTextLabel.new()
-	text.custom_minimum_size = Vector2(760, 420)
+	text.custom_minimum_size = Vector2(820, 440)
+	text.bbcode_enabled = true
+	text.focus_mode = Control.FOCUS_ALL
 	text.scroll_active = true
 	var credits := FileAccess.get_file_as_string(CREDITS_FILE)
-	text.text = credits + "\n\n----- Godot Engine license -----\n\n" + Engine.get_license_text()
+	text.threaded = true   # long text: lay it out without blocking the menu
+	text.text = _markdown_to_bbcode(credits) + "\n\n[font_size=22][b]Godot Engine license[/b][/font_size]\n\n" \
+			+ Engine.get_license_text().replace("[", "[lb]") + "\n\n" + _third_party_notices()
 	_credits.add_child(text)
 	_credits.add_child(UiStyle.button("Back", func(): _show(_main)))
 	stack.add_child(_credits)
@@ -70,15 +75,57 @@ func _ready() -> void:
 	var help := UiStyle.label(CONTROLS, 16, Color(1, 1, 1, 0.85))
 	help.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	col.add_child(help)
-	var note := UiStyle.label("Unofficial fan project. BMW and M3 are trademarks of BMW AG.", 14, Color(1, 1, 1, 0.6))
+	var note := UiStyle.label("Unofficial fan project. BMW and M3 are trademarks of BMW AG.", 14, Color(1, 1, 1, 0.9))
 	note.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	col.add_child(note)
+	_around = [title, sub, help, note]
 	_show(_main)
+
+
+## Enough Markdown for CREDITS.md: headings, bold, links, code marks.
+func _markdown_to_bbcode(md: String) -> String:
+	var out := PackedStringArray()
+	var bold := RegEx.create_from_string("\\*\\*(.+?)\\*\\*")
+	var link := RegEx.create_from_string("\\[([^\\]]+)\\]\\((https?://[^)]+)\\)")
+	for line in md.split("\n"):
+		if line.begins_with("# "):
+			continue   # the page has its own title
+		var l := link.sub(line, "$1 ($2)", true).replace("`", "").replace("[", "[lb]")
+		if l.begins_with("## "):
+			l = "[font_size=22][b]" + l.substr(3) + "[/b][/font_size]"
+		out.append(bold.sub(l, "[b]$1[/b]", true))
+	return "\n".join(out).strip_edges()
+
+
+## Notices of the libraries built into Godot (FreeType, Jolt Physics, ...).
+func _third_party_notices() -> String:
+	var out := PackedStringArray(["[font_size=22][b]Libraries included in Godot Engine[/b][/font_size]", ""])
+	for component in Engine.get_copyright_info():
+		out.append("[b]" + String(component["name"]).replace("[", "[lb]") + "[/b]")
+		for part in component["parts"]:
+			for c in part["copyright"]:
+				out.append(("(c) " + String(c)).replace("[", "[lb]"))
+			out.append("License: " + String(part["license"]))
+		out.append("")
+	var licenses := Engine.get_license_info()
+	for key in licenses:
+		out.append("[b]" + String(key) + "[/b]")
+		out.append(String(licenses[key]).replace("[", "[lb]"))
+		out.append("")
+	return "\n".join(out)
+
+
+func _unhandled_input(event: InputEvent) -> void:
+	if event.is_action_pressed(&"ui_cancel") and not _main.visible:
+		_show(_main)
+		get_viewport().set_input_as_handled()
 
 
 func _show(page: Control) -> void:
 	for p in [_main, _settings, _credits]:
 		p.visible = p == page
+	for c in _around:
+		c.visible = page != _credits
 	if page == _main:
 		(_main.get_child(0) as Button).grab_focus()
 
