@@ -14,6 +14,7 @@ func _ready() -> void:
 func apply_quality(q: int) -> void:
 	emitting = q >= 1
 	visible = q >= 1
+	amount = 1600 if q >= 3 else 700
 
 
 func _process(_delta: float) -> void:

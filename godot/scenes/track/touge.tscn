@@ -7,6 +7,7 @@
 [ext_resource type="Texture2D" path="res://assets/sky/sunset_sky.exr" id="5_sky"]
 [ext_resource type="Shader" path="res://assets/sky/sunset_sky.gdshader" id="6_skysh"]
 [ext_resource type="PackedScene" path="res://scenes/fx/petals.tscn" id="7_petals"]
+[ext_resource type="Script" path="res://scripts/scenery/grass.gd" id="8_grass"]
 
 [sub_resource type="ShaderMaterial" id="sky_mat"]
 shader = ExtResource("6_skysh")
@@ -36,6 +37,14 @@ fog_density = 0.0012
 fog_aerial_perspective = 0.35
 fog_sky_affect = 0.2
 ssao_enabled = true
+ssil_intensity = 0.8
+volumetric_fog_density = 0.0016
+volumetric_fog_albedo = Color(1, 0.86, 0.74, 1)
+volumetric_fog_anisotropy = 0.7
+volumetric_fog_length = 260.0
+volumetric_fog_detail_spread = 1.6
+volumetric_fog_ambient_inject = 0.0
+volumetric_fog_sky_affect = 0.25
 
 [node name="Touge" type="Node3D"]
 
@@ -63,6 +72,9 @@ script = ExtResource("3_backdrop")
 
 [node name="Trees" type="Node3D" parent="."]
 script = ExtResource("4_scatter")
+
+[node name="Grass" type="Node3D" parent="."]
+script = ExtResource("8_grass")
 
 [node name="Petals" parent="." instance=ExtResource("7_petals")]
 

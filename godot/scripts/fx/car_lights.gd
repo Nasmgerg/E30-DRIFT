@@ -64,6 +64,7 @@ func _add_beam(energy: float, reach: float, angle: float) -> SpotLight3D:
 	beam.light_color = Color(1.0, 0.95, 0.86)
 	beam.light_energy = energy
 	beam.light_specular = 0.2
+	beam.light_volumetric_fog_energy = 0.0   # Ultra: the beams must not light up the haze
 	beam.spot_range = reach
 	beam.spot_angle = angle
 	add_child(beam)

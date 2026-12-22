@@ -1,7 +1,7 @@
 extends Node3D
 ## Tyre marks on the road (F6.4). Instead of Trail3D, the marks are quads in
-## ImmediateMesh chunks: only the newest chunk is rebuilt when a piece is
-## added (cheap), full chunks stay as they are, and past max_chunks the
+## ArrayMesh chunks: only the newest chunk is sent again when a piece is
+## added (one call), full chunks stay as they are, and past max_chunks the
 ## oldest chunk is recycled; older chunks are drawn fainter. A strip starts
 ## when a wheel on the ground slides and breaks when it grips again.
 ## Put it in the scene root (not under the car), with vehicle set.
@@ -24,7 +24,9 @@ class Strip:
 
 var _strips: Array[Strip] = []
 var _chunks: Array[MeshInstance3D] = []   # oldest first
-var _current: Array = []                  # segments of the newest chunk: [l0, r0, l1, r1, a0, a1]
+var _points := PackedVector3Array()       # triangles of the newest chunk
+var _colors := PackedColorArray()
+var _warm_frames := 12
 var _dirty := false
 
 
@@ -69,17 +71,37 @@ func _update_wheel(wheel: Wheel, strip: Strip) -> void:
 		return
 	if (left + right).distance_to(strip.last_left + strip.last_right) * 0.5 < segment_length:
 		return
-	_current.append([strip.last_left, strip.last_right, left, right, strip.last_alpha, alpha])
+	_add_quad(strip.last_left, strip.last_right, left, right, strip.last_alpha, alpha)
 	strip.last_left = left
 	strip.last_right = right
 	strip.last_alpha = alpha
 	_dirty = true
-	if _current.size() >= segments_per_chunk:
+	if _points.size() >= segments_per_chunk * 6:
 		_rebuild_current()
 		_new_chunk()
 
 
+func _add_quad(l0: Vector3, r0: Vector3, l1: Vector3, r1: Vector3, a0: float, a1: float) -> void:
+	_points.append_array([l0, r0, r1, l0, r1, l1])
+	var c0 := Color(1, 1, 1, a0)
+	var c1 := Color(1, 1, 1, a1)
+	_colors.append_array([c0, c0, c1, c0, c1, c1])
+
+
+## Draws one invisible mark under the car while it stands at the start. The graphics
+## driver builds the shader for a material when it is first drawn; without this that
+## happened at the first wheelspin and froze the game for a moment.
+func _warm_up() -> void:
+	_warm_frames -= 1
+	if _warm_frames == 0 and vehicle:
+		var p := vehicle.global_position + Vector3.UP * 0.05
+		_add_quad(p, p + Vector3(0.05, 0, 0), p + Vector3(0, 0, 0.05), p + Vector3(0.05, 0, 0.05), 0.0, 0.0)
+		_dirty = true
+
+
 func _process(_delta: float) -> void:
+	if _warm_frames > 0:
+		_warm_up()
 	if _dirty:
 		_rebuild_current()
 
@@ -90,7 +112,7 @@ func _new_chunk() -> void:
 		chunk = _chunks.pop_front()      # recycle the oldest
 	else:
 		chunk = MeshInstance3D.new()
-		chunk.mesh = ImmediateMesh.new()
+		chunk.mesh = ArrayMesh.new()
 		chunk.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		var mat := StandardMaterial3D.new()
 		mat.albedo_color = Color(0.02, 0.02, 0.02, 1.0)
@@ -100,9 +122,10 @@ func _new_chunk() -> void:
 		mat.cull_mode = BaseMaterial3D.CULL_DISABLED
 		chunk.material_override = mat
 		add_child(chunk)
-	(chunk.mesh as ImmediateMesh).clear_surfaces()
+	(chunk.mesh as ArrayMesh).clear_surfaces()
 	_chunks.append(chunk)
-	_current = []
+	_points = PackedVector3Array()
+	_colors = PackedColorArray()
 	# older chunks fade: the oldest is the faintest
 	for k in _chunks.size():
 		var fade := float(k + 1) / float(_chunks.size())
@@ -111,18 +134,12 @@ func _new_chunk() -> void:
 
 func _rebuild_current() -> void:
 	_dirty = false
-	var im := _chunks[-1].mesh as ImmediateMesh
-	im.clear_surfaces()
-	if _current.is_empty():
+	var mesh := _chunks[-1].mesh as ArrayMesh
+	mesh.clear_surfaces()
+	if _points.is_empty():
 		return
-	im.surface_begin(Mesh.PRIMITIVE_TRIANGLES)
-	for s in _current:
-		var c0 := Color(1, 1, 1, s[4])
-		var c1 := Color(1, 1, 1, s[5])
-		im.surface_set_color(c0); im.surface_add_vertex(s[0])
-		im.surface_set_color(c0); im.surface_add_vertex(s[1])
-		im.surface_set_color(c1); im.surface_add_vertex(s[3])
-		im.surface_set_color(c0); im.surface_add_vertex(s[0])
-		im.surface_set_color(c1); im.surface_add_vertex(s[3])
-		im.surface_set_color(c1); im.surface_add_vertex(s[2])
-	im.surface_end()
+	var arrays := []
+	arrays.resize(Mesh.ARRAY_MAX)
+	arrays[Mesh.ARRAY_VERTEX] = _points
+	arrays[Mesh.ARRAY_COLOR] = _colors
+	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)

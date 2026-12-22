@@ -14,10 +14,29 @@ extends GPUParticles3D
 @export var max_rate := 45.0
 
 var _debt := {}
+var _rate := 1.0          # share of max_rate, by graphics quality
+var _warm_frames := 12
 
 
 func _ready() -> void:
 	global_transform = Transform3D.IDENTITY   # top level: puffs stay where they were made
+	add_to_group(&"quality_listener")
+	apply_quality(Settings.quality)
+
+
+func apply_quality(q: int) -> void:
+	_rate = [0.5, 0.75, 1.0, 1.0][q]
+
+
+## One invisible puff while the car stands at the start, so the graphics driver builds
+## the smoke shader then and not at the first wheelspin (see skid_marks.gd).
+func _process(_delta: float) -> void:
+	_warm_frames -= 1
+	if _warm_frames > 0 or vehicle == null:
+		return
+	emit_particle(Transform3D(Basis.IDENTITY, vehicle.global_position + Vector3.UP * 1.5), Vector3.ZERO,
+			Color(1, 1, 1, 0), Color.WHITE, EMIT_FLAG_POSITION | EMIT_FLAG_VELOCITY | EMIT_FLAG_COLOR)
+	set_process(false)
 
 
 func _physics_process(delta: float) -> void:
@@ -36,7 +55,7 @@ func _physics_process(delta: float) -> void:
 		if level <= 0.0:
 			_debt[wheel] = 0.0
 			continue
-		var debt: float = _debt.get(wheel, 0.0) + max_rate * (0.3 + 0.7 * level) * delta
+		var debt: float = _debt.get(wheel, 0.0) + max_rate * _rate * (0.3 + 0.7 * level) * delta
 		while debt >= 1.0:
 			debt -= 1.0
 			var at := Transform3D(Basis.IDENTITY, wheel.last_collision_point + Vector3(randf_range(-0.15, 0.15), 0.15, randf_range(-0.15, 0.15)))

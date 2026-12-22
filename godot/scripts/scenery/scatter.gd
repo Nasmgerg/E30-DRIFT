@@ -10,7 +10,7 @@ const SCATTER := "res://assets/scenery/scatter.json"
 
 @export var scenery: PackedScene = preload("res://assets/scenery/scenery.glb")
 ## Trees farther than this from the camera are not drawn (m).
-@export var pine_view_distance := 650.0
+@export var pine_view_distance := 360.0   # Low graphics only
 @export var cherry_view_distance := 900.0
 
 const CELL := 170.0   # metres
@@ -63,7 +63,9 @@ func apply_quality(q: int) -> void:
 	_set_shadows(_cherries, q >= 1)
 	_set_shadows(_pines, q >= 2)
 	for mmi in _pines:
-		mmi.visibility_range_end = pine_view_distance if q >= 1 else pine_view_distance * 0.55
+		# Only Low limits the distance. On the other levels a cell reached the fade-out zone
+		# for the first time in the middle of a lap, and building that shader made it stutter.
+		mmi.visibility_range_end = 0.0 if q >= 1 else pine_view_distance
 
 
 func _set_shadows(list: Array[MultiMeshInstance3D], on: bool) -> void:

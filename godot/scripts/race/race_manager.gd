@@ -18,6 +18,7 @@ signal drift_lost
 signal car_reset
 
 const RECORDS_PATH := "user://records.cfg"
+const MIN_LAP_TIME := 20.0   # nobody drives the loop faster (s)
 
 @export var car: Vehicle
 @export var track_id := "touge_v2"
@@ -84,6 +85,8 @@ func _ready() -> void:
 		car.max_contacts_reported = 8
 	_records.load(RECORDS_PATH)
 	best_lap = _records.get_value(track_id, "best_lap", INF)
+	if best_lap < MIN_LAP_TIME:
+		best_lap = INF   # not a real lap
 	best_lap_drift = _records.get_value(track_id, "best_lap_drift", 0)
 	restart()
 
@@ -144,13 +147,13 @@ func _unhandled_input(event: InputEvent) -> void:
 func _physics_process(delta: float) -> void:
 	if car == null:
 		return
+	if racing:
+		lap_time += delta   # also while the car settles after a reset
 	if _settle_time > 0.0:
 		_settle_time -= delta
 		if _settle_time <= 0.0:
 			car.freeze = false
 		return
-	if racing:
-		lap_time += delta
 	_update_drift(delta)
 	_check_auto_reset(delta)
 
@@ -229,7 +232,7 @@ func _finish_lap() -> void:
 	last_lap = lap_time
 	last_lap_drift = lap_drift
 	lap_count += 1
-	var is_best := last_lap < best_lap
+	var is_best := last_lap < best_lap and last_lap >= MIN_LAP_TIME
 	if is_best:
 		best_lap = last_lap
 		_records.set_value(track_id, "best_lap", best_lap)
