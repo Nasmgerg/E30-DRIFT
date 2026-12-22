@@ -1,7 +1,9 @@
 [gd_scene format=3]
 
 ; E30 vehicle scene: GEVP drift car physics with the E30 model.
-; Wheel ray origin = hub position + resting spring length (40% of spring length, resting_ratio 0.6).
+; Wheel ray origin = hub position + resting spring length (40% of spring length, resting_ratio 0.6),
+; lowered 45 mm (front) and 60 mm (rear): the body sits that much higher, like a stock M3.
+; The centre of mass follows the rays, so it keeps its height above the road.
 
 [ext_resource type="Script" path="res://addons/gevp/scripts/vehicle.gd" id="1_vehicle"]
 [ext_resource type="Script" path="res://addons/gevp/scripts/wheel.gd" id="2_wheel"]
@@ -105,7 +107,7 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.65, 0)
 shape = SubResource("BoxShape3D_body")
 
 [node name="WheelFrontLeft" type="RayCast3D" parent="." node_paths=PackedStringArray("wheel_node")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.697, 0.371, -1.35)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.685, 0.326, -1.35)
 script = ExtResource("2_wheel")
 wheel_node = NodePath("FrontLeftWheel")
 
@@ -122,7 +124,7 @@ wheel = NodePath("../FrontLeftWheel")
 [node name="Model" parent="WheelFrontLeft/Caliper" instance=ExtResource("c_fl")]
 
 [node name="WheelFrontRight" type="RayCast3D" parent="." node_paths=PackedStringArray("wheel_node")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.697, 0.371, -1.35)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.685, 0.326, -1.35)
 script = ExtResource("2_wheel")
 wheel_node = NodePath("FrontRightWheel")
 
@@ -139,7 +141,7 @@ wheel = NodePath("../FrontRightWheel")
 [node name="Model" parent="WheelFrontRight/Caliper" instance=ExtResource("c_fr")]
 
 [node name="WheelRearLeft" type="RayCast3D" parent="." node_paths=PackedStringArray("wheel_node")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.709, 0.391, 1.241)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.701, 0.331, 1.241)
 script = ExtResource("2_wheel")
 wheel_node = NodePath("RearLeftWheel")
 
@@ -156,7 +158,7 @@ wheel = NodePath("../RearLeftWheel")
 [node name="Model" parent="WheelRearLeft/Caliper" instance=ExtResource("c_rl")]
 
 [node name="WheelRearRight" type="RayCast3D" parent="." node_paths=PackedStringArray("wheel_node")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.709, 0.391, 1.241)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.701, 0.331, 1.241)
 script = ExtResource("2_wheel")
 wheel_node = NodePath("RearRightWheel")
 

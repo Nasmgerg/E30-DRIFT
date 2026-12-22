@@ -5,7 +5,9 @@ extends Node3D
 ##
 ## Engine: two sets of RPM loops (throttle on / coasting), all playing at once; each
 ## frame the two loops of a set nearest the engine RPM get the volume (crossfade),
-## pitch-shifted to the exact RPM, and throttle blends the on/off sets.
+## pitch-shifted to the exact RPM, and throttle blends the on/off sets. A pack can have
+## a second pair of sets for the bonnet camera. The engine plays in stereo without a
+## position: it is always the player's own car, and 3D players dull the treble.
 ##
 ## Sound packs (Settings.sound_pack):
 ## - synth: loops made by tools/audio/synth_sounds.py, always there;
@@ -17,16 +19,18 @@ const PACKS := {
 	&"synth": {
 		"label": "Synthesised",
 		"dir": "res://assets/audio/",
-		"on": [1000, 2000, 3000, 4000, 5000, 6000, 7000, 8000],
-		"off": [1000, 2000, 3000, 4000, 5000, 6000, 7000, 8000],
+		"rpms": [1000, 2000, 3000, 4000, 5000, 6000, 7000, 8000],
+		"views": [""],
 		"pops": 0,
+		"gain_db": [0.0],   # per view
 	},
 	&"scibsound": {
 		"label": "SCIBSOUND E30",
 		"dir": "res://assets/audio/scibsound/",
-		"on": [1555, 1860, 2090, 2385, 2630, 2880, 3155, 3440, 3705, 4040, 4305, 4685, 5010, 5400, 5645, 5930],
-		"off": [790, 950, 1155, 1380, 1620, 1920, 2260, 2650, 3110, 3585, 4105, 4660, 5230, 5770, 6300, 6850],
+		"rpms": [750, 1000, 1300, 1650, 2050, 2500, 3000, 3500, 4000, 4500, 5000, 5500, 6000, 6500, 7000, 7500, 8000],
+		"views": ["ext_", "int_"],   # from behind the car, from the driver's seat
 		"pops": 3,
+		"gain_db": [8.5, 6.0],
 	},
 }
 
@@ -42,10 +46,10 @@ const PACKS := {
 
 var _car: Vehicle
 var _pack: StringName
-var _on_rpms: Array = []
-var _off_rpms: Array = []
-var _on: Array[AudioStreamPlayer3D] = []
-var _off: Array[AudioStreamPlayer3D] = []
+var _rpms: Array = []
+var _views: Array[Array] = []   # per view: [on voices, off voices]
+var _gain_db: Array = []   # per view
+var _active := -1            # view that plays now
 var _pops: Array[AudioStreamPlayer3D] = []
 var _squeal: AudioStreamPlayer3D
 var _impact: AudioStreamPlayer3D
@@ -61,8 +65,7 @@ static func has_pack(pack: StringName) -> bool:
 	if not PACKS.has(pack):
 		return false
 	var p: Dictionary = PACKS[pack]
-	return ResourceLoader.exists("%sengine_on_%d.wav" % [p["dir"], p["on"][-1]]) \
-			and ResourceLoader.exists("%sengine_off_%d.wav" % [p["dir"], p["off"][-1]]) \
+	return ResourceLoader.exists("%sengine_%soff_%d.wav" % [p["dir"], p["views"][-1], p["rpms"][-1]]) \
 			and ResourceLoader.exists("%styre_squeal.wav" % p["dir"])
 
 
@@ -83,35 +86,54 @@ func _load_pack() -> void:
 	if pack == _pack:
 		return
 	_pack = pack
-	for p in _on + _off + _pops:
+	for view in _views:
+		for p in view[0] + view[1]:
+			p.queue_free()
+	for p in _pops:
 		p.queue_free()
 	if _squeal:
 		_squeal.queue_free()
-	_on.clear()
-	_off.clear()
+	_views.clear()
 	_pops.clear()
 	var info: Dictionary = PACKS[pack]
-	_on_rpms = info["on"]
-	_off_rpms = info["off"]
-	for rpm in _on_rpms:
-		_on.append(_make_player("%sengine_on_%d.wav" % [info["dir"], rpm], true))
-	for rpm in _off_rpms:
-		_off.append(_make_player("%sengine_off_%d.wav" % [info["dir"], rpm], true))
+	_rpms = info["rpms"]
+	_gain_db = info["gain_db"]
+	_active = -1
+	for view in info["views"]:
+		var on: Array[AudioStreamPlayer] = []
+		var off: Array[AudioStreamPlayer] = []
+		for rpm in _rpms:
+			on.append(_make_engine_voice("%sengine_%son_%d.wav" % [info["dir"], view, rpm]))
+			off.append(_make_engine_voice("%sengine_%soff_%d.wav" % [info["dir"], view, rpm]))
+		_views.append([on, off])
 	for i in info["pops"]:
 		_pops.append(_make_player("%spop_%d.wav" % [info["dir"], i + 1], false))
 	_squeal = _make_player("%styre_squeal.wav" % info["dir"], true)
 
 
+## The stream as a gapless loop.
+func _loop(path: String) -> AudioStreamWAV:
+	var stream := (load(path) as AudioStreamWAV).duplicate() as AudioStreamWAV
+	stream.loop_mode = AudioStreamWAV.LOOP_FORWARD
+	stream.loop_begin = 0
+	stream.loop_end = roundi(stream.get_length() * stream.mix_rate)
+	return stream
+
+
+func _make_engine_voice(path: String) -> AudioStreamPlayer:
+	var p := AudioStreamPlayer.new()
+	p.stream = _loop(path)
+	p.volume_db = -80.0
+	add_child(p)
+	p.play()
+	return p
+
+
 func _make_player(path: String, loop: bool) -> AudioStreamPlayer3D:
 	var p := AudioStreamPlayer3D.new()
-	var stream := load(path) as AudioStreamWAV
-	if loop and stream:
-		stream = stream.duplicate()
-		stream.loop_mode = AudioStreamWAV.LOOP_FORWARD
-		stream.loop_begin = 0
-		stream.loop_end = roundi(stream.get_length() * stream.mix_rate)
-	p.stream = stream
+	p.stream = _loop(path) if loop else load(path)
 	p.unit_size = 12.0
+	p.attenuation_filter_cutoff_hz = 20500.0   # off: the camera is always close
 	p.doppler_tracking = AudioStreamPlayer3D.DOPPLER_TRACKING_DISABLED
 	p.volume_db = -80.0
 	add_child(p)
@@ -130,24 +152,43 @@ func _physics_process(delta: float) -> void:
 
 func _update_engine(delta: float) -> void:
 	_throttle = lerpf(_throttle, _car.throttle_amount, 1.0 - exp(-10.0 * delta))
-	_blend(_on, _on_rpms, _throttle)
-	_blend(_off, _off_rpms, 1.0 - _throttle)
+	var cam := get_viewport().get_camera_3d()
+	var inside := cam is ChaseCamera and (cam as ChaseCamera).mode == ChaseCamera.Mode.HOOD
+	var active := _views.size() - 1 if inside else 0
+	if active != _active:
+		_active = active
+		for i in _views.size():
+			for p in _views[i][0] + _views[i][1]:
+				p.stream_paused = i != active   # the other view costs nothing
+	_blend(_views[active][0], _throttle)
+	_blend(_views[active][1], 1.0 - _throttle)
 
 
 ## Gives the two loops around the engine RPM their share of the volume.
-func _blend(voices: Array[AudioStreamPlayer3D], rpms: Array, level: float) -> void:
+func _blend(voices: Array, level: float) -> void:
 	var rpm := _car.motor_rpm
 	var lo := 0
-	while lo < rpms.size() - 2 and rpm >= rpms[lo + 1]:
+	while lo < _rpms.size() - 2 and rpm >= _rpms[lo + 1]:
 		lo += 1
-	var f := clampf((rpm - rpms[lo]) / float(rpms[lo + 1] - rpms[lo]), 0.0, 1.0)
+	var f := clampf((rpm - _rpms[lo]) / float(_rpms[lo + 1] - _rpms[lo]), 0.0, 1.0)
 	for i in voices.size():
 		var w := 0.0
 		if i == lo:
 			w = 1.0 - f
 		elif i == lo + 1:
 			w = f
-		_set_voice(voices[i], w * level, clampf(rpm / rpms[i], 0.4, 2.0), engine_volume_db)
+		_set_voice(voices[i], w * level, clampf(rpm / _rpms[i], 0.4, 2.0))
+
+
+func _set_voice(p: AudioStreamPlayer, weight: float, pitch: float) -> void:
+	# Equal-power crossfade. Silent loops keep running: a paused one starts too late when
+	# the RPM jumps at a gear change, which leaves a short gap in the sound.
+	var g := sqrt(clampf(weight, 0.0, 1.0))
+	if g > 0.001:
+		p.volume_db = engine_volume_db + _gain_db[_active] + linear_to_db(g)
+		p.pitch_scale = pitch
+	elif p.volume_db > -79.0:
+		p.volume_db = -80.0
 
 
 ## A few pops from the exhaust after lifting off the throttle at high RPM.
@@ -170,15 +211,6 @@ func _update_pops(delta: float) -> void:
 			p.volume_db = pop_volume_db + randf_range(-6.0, 0.0)
 			p.pitch_scale = randf_range(0.85, 1.15)
 			p.play()
-
-
-func _set_voice(p: AudioStreamPlayer3D, weight: float, pitch: float, base_db: float) -> void:
-	# Equal-power crossfade. Silent loops keep running: a paused one starts too late when
-	# the RPM jumps at a gear change, which leaves a short gap in the sound.
-	var g := sqrt(clampf(weight, 0.0, 1.0))
-	p.volume_db = base_db + linear_to_db(g) if g > 0.001 else -80.0
-	if g > 0.001:
-		p.pitch_scale = pitch
 
 
 func _update_squeal(delta: float) -> void:

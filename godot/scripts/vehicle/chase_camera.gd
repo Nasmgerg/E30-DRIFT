@@ -1,3 +1,4 @@
+class_name ChaseCamera
 extends Camera3D
 ## Car camera (F4.6) with two modes, switched by the camera_switch action:
 ## - chase: behind and above the car, follows a blend of the car's heading and

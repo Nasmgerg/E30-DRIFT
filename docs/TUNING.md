@@ -4,6 +4,7 @@ One row per change: what, from what to what, and how it felt. Newest entry first
 
 | Date | Parameter | Old → new | Feel (keyboard / gamepad) | Keep? |
 | --- | --- | --- | --- | --- |
+| 2026-12-22 | ride height (wheel ray origins) | front 0.371 -> 0.326 m, rear 0.391 -> 0.331 m; track front 1.394 -> 1.370, rear 1.418 -> 1.402 m | user: wheels cut into the arches, wants stock height. Handling the same in the bot test | keep |
 | 2026-12-22 | car body friction (PhysicsMaterial) | 1.0 -> 0.05 | the car slides along the guardrail instead of sticking to it; 24 bot laps: resets 7 -> 0, wall time 42.5 -> 9.9 s | keep |
 | 2026-12-21 | drift assist (rewritten) | kick + spin guard -> slip-angle controller: neutral 30 deg, steering +/-14 deg, handbrake 36 deg, turn_accel 4.5, drift_push_accel 1.4 | keyboard bot: entry peaks 37-43 deg for any handbrake length at 50-110 km/h, 0 spins (old: 43-64 deg) | test |
 | 2026-12-21 | steering (new controller) | fixed 0.85 rad lock -> lock limited by speed (grip_accel 13, extra_angle_deg 5), steer_in 0.18 s, steer_out 0.10 s; drift_countersteer 0.85, drift_trim_deg 10 | keyboard bot: 7 laps, 0 spins | test |
