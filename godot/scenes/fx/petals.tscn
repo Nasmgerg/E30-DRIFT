@@ -1,0 +1,39 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/scenery/petals.gd" id="1_5wc18"]
+
+[sub_resource type="ParticleProcessMaterial" id="ParticleProcessMaterial_rysyg"]
+particle_flag_rotate_y = true
+emission_shape = 3
+emission_box_extents = Vector3(26, 7, 26)
+angle_min = -180.0
+angle_max = 180.0
+direction = Vector3(1, -0.25, 0.4)
+spread = 25.0
+initial_velocity_min = 0.6
+initial_velocity_max = 2.0
+angular_velocity_min = -160.0
+angular_velocity_max = 160.0
+gravity = Vector3(0.1, -0.35, 0.05)
+scale_min = 0.6
+scale_max = 1.2
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_kow5e"]
+cull_mode = 2
+albedo_color = Color(0.95, 0.66, 0.75, 1)
+backlight_enabled = true
+backlight = Color(0.4, 0.25, 0.3, 1)
+
+[sub_resource type="PlaneMesh" id="PlaneMesh_ml5gq"]
+material = SubResource("StandardMaterial3D_kow5e")
+size = Vector2(0.09, 0.06)
+
+[node name="Petals" type="GPUParticles3D" unique_id=1452414771]
+cast_shadow = 0
+amount = 700
+lifetime = 7.0
+preprocess = 7.0
+visibility_aabb = AABB(-60, -30, -60, 120, 60, 120)
+process_material = SubResource("ParticleProcessMaterial_rysyg")
+draw_pass_1 = SubResource("PlaneMesh_ml5gq")
+script = ExtResource("1_5wc18")

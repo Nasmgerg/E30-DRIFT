@@ -8,7 +8,7 @@ static func label(text: String, size: int, color := Color.WHITE) -> Label:
 	var s := LabelSettings.new()
 	s.font_size = size
 	s.font_color = color
-	s.outline_size = maxi(4, size / 6)
+	s.outline_size = maxi(4, roundi(size / 6.0))
 	s.outline_color = Color(0, 0, 0, 0.85)
 	l.label_settings = s
 	return l

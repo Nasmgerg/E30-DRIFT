@@ -6,7 +6,7 @@
 [ext_resource type="Script" path="res://scripts/scenery/scatter.gd" id="4_scatter"]
 [ext_resource type="Texture2D" path="res://assets/sky/sunset_sky.exr" id="5_sky"]
 [ext_resource type="Shader" path="res://assets/sky/sunset_sky.gdshader" id="6_skysh"]
-[ext_resource type="Script" path="res://scripts/scenery/petals.gd" id="7_petals"]
+[ext_resource type="PackedScene" path="res://scenes/fx/petals.tscn" id="7_petals"]
 
 [sub_resource type="ShaderMaterial" id="sky_mat"]
 shader = ExtResource("6_skysh")
@@ -60,7 +60,6 @@ script = ExtResource("3_backdrop")
 [node name="Trees" type="Node3D" parent="."]
 script = ExtResource("4_scatter")
 
-[node name="Petals" type="GPUParticles3D" parent="."]
-script = ExtResource("7_petals")
+[node name="Petals" parent="." instance=ExtResource("7_petals")]
 
 [editable path="Track"]

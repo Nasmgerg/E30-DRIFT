@@ -46,7 +46,7 @@ func _make_player(path: String, loop: bool) -> AudioStreamPlayer3D:
 		stream = stream.duplicate()
 		stream.loop_mode = AudioStreamWAV.LOOP_FORWARD
 		stream.loop_begin = 0
-		stream.loop_end = stream.get_length() * stream.mix_rate
+		stream.loop_end = roundi(stream.get_length() * stream.mix_rate)
 	p.stream = stream
 	p.unit_size = 12.0
 	p.doppler_tracking = AudioStreamPlayer3D.DOPPLER_TRACKING_DISABLED

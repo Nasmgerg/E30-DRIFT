@@ -39,6 +39,9 @@ var _initialised := false
 func _ready() -> void:
 	near = 0.05
 	set_as_top_level(true)
+	# Moved every frame from the car's interpolated transform, so the engine must not
+	# interpolate it a second time.
+	physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
 
 
 func _unhandled_input(event: InputEvent) -> void:

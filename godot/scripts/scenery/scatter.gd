@@ -1,8 +1,8 @@
 extends Node3D
 ## Draws the trees from assets/scenery/scatter.json (F7.2) with MultiMeshInstance3D
 ## nodes, one per tree type and map cell, so cells outside the view (or too far away)
-## cost nothing. The JSON is written by
-## blender/track/build_scenery.py: [x, y, z, yaw, scale] in Godot coordinates.
+## cost nothing. The JSON is written by blender/track/build_scenery.py:
+## [x, y, z, yaw, scale] in Godot coordinates.
 ## Shadows follow the graphics quality (Settings): low = none, medium = cherry
 ## trees only, high = all trees.
 
@@ -46,8 +46,8 @@ func _make(src: MeshInstance3D, items: Array, view_distance: float) -> Array[Mul
 		var origin := Vector3((key.x + 0.5) * CELL, list[0][1], (key.y + 0.5) * CELL)
 		for i in list.size():
 			var it: Array = list[i]
-			var basis := Basis(Vector3.UP, it[3]).scaled(Vector3.ONE * it[4])
-			mm.set_instance_transform(i, Transform3D(basis, Vector3(it[0], it[1], it[2]) - origin))
+			var tree_basis := Basis(Vector3.UP, it[3]).scaled(Vector3.ONE * it[4])
+			mm.set_instance_transform(i, Transform3D(tree_basis, Vector3(it[0], it[1], it[2]) - origin))
 		var mmi := MultiMeshInstance3D.new()
 		mmi.multimesh = mm
 		mmi.position = origin

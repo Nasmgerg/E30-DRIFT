@@ -48,7 +48,7 @@ func _physics_process(delta: float) -> void:
 		var v := car.linear_velocity
 		print("t=%.1f x=%.3f z=%.1f yaw_deg=%.2f speed_kmh=%.1f gear=%s steer=%.3f" % [t, car.position.x, car.position.z, rad_to_deg(car.rotation.y), v.length()*3.6, str(car.get("current_gear")), car.get("true_steering_amount") if car.get("true_steering_amount") != null else 0.0])
 	# TRACE: fine-grained log between 7.5 s and 10.5 s
-	if t > 7.5 and t < 10.5 and int(round(t * Engine.physics_ticks_per_second)) % int(Engine.physics_ticks_per_second / 10) == 0:
+	if t > 7.5 and t < 10.5 and int(round(t * Engine.physics_ticks_per_second)) % roundi(Engine.physics_ticks_per_second / 10.0) == 0:
 		var rl = car.rear_left_wheel; var rr = car.rear_right_wheel
 		print("TR t=%.2f gear=%s rpm=%.0f wz=%.3f vx=%.2f RLs=(%.3f,%.3f) RRs=(%.3f,%.3f) RLf=(%.0f,%.0f) RRf=(%.0f,%.0f) clutch=%.2f" % [t, str(car.current_gear), car.motor_rpm, car.angular_velocity.y, (car.global_transform.basis.inverse() * car.linear_velocity).x, rl.slip_vector.x, rl.slip_vector.y, rr.slip_vector.x, rr.slip_vector.y, rl.force_vector.x, rl.force_vector.y, rr.force_vector.x, rr.force_vector.y, car.clutch_amount if car.get("clutch_amount") != null else -1.0])
 	if t > 16.0:
