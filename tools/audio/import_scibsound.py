@@ -11,7 +11,7 @@ The bank does not hold finished engine sounds. Its events mix up to eight layers
 exhaust, reverb; on and off throttle), each with its own volume curves and EQ. This
 script reads that recipe from the bank and renders it at fixed engine speeds, once with
 full throttle and once with none, as seen from behind the car (ext) and from the
-driver's seat (int).
+driver's seat (int), plus the soft exhaust pops of the lift-off layer.
 
 It writes godot/assets/audio/scibsound/*.wav (git-ignored). When these files exist, the
 Settings page offers the "SCIBSOUND E30" engine sound next to the synthesised one.
@@ -32,9 +32,8 @@ LOOP_SECONDS = 2.5
 CONE_BEHIND = 10.0   # "Event Cone Angle": 0 = behind the car (exhaust), 180 = in front (intake)
 # Loudness of the loops (dB, weighted) at the lowest and the highest speed. The mod spans
 # about 27 dB, far too much for a game on speakers; the timbre is not touched.
-LEVEL_ON = (-20.0, -12.0)
-LEVEL_OFF = (-28.0, -21.0)
-POPS = ["E60 pet2", "E60 pet3", "E60 pet5"]
+LEVEL_ON = (-24.0, -17.0)
+LEVEL_OFF = (-32.0, -26.0)
 
 LOWPASS, HIGHPASS, PARAM_EQ, THREE_EQ = 3, 5, 12, 28
 
@@ -100,9 +99,9 @@ class Bank:
             if n[1] == "CTRL":
                 b = self._body(n)
                 self.curve_of[b[:16]] = curves.get(b[48:64]) or curves.get(b[:16])
-        self.instr, self.bus, self.effect = {}, {}, {}
+        self.instr, self.bus, self.effect, self.multi = {}, {}, {}, {}
         for i, n in enumerate(self.nodes):
-            if n[1] not in ("PARM", "PMLO", "WAIT", "GBUS", "BEFF"):
+            if n[1] not in ("PARM", "PMLO", "WAIT", "MUIT", "GBUS", "MBUS", "BEFF"):
                 continue
             kids = self._kids(i)
             b = self._body(kids[0]) if kids else b""
@@ -117,18 +116,25 @@ class Bank:
             elif n[1] == "WAIT":
                 inst = self._body(next(k for k in kids if k[1] == "INST"))
                 self.instr[b[:16]] = (wav[b[16:32]], struct.unpack_from("<f", inst, 69)[0], inst, self._props(kids))
-            elif n[1] == "GBUS":
-                self.bus[b[:16]] = (self._body(next(k for k in kids if k[1] == "BUS ")), self._props(kids))
+            elif n[1] == "MUIT":   # picks one of its recordings at random
+                pl = self._body(next(k for k in kids if k[1] == "PLST"))
+                cnt = struct.unpack_from("<H", pl, 8)[0] >> 1
+                inst = self._body(next(k for k in kids if k[1] == "INST"))
+                self.multi[b[:16]] = ([pl[12 + 20 * k:28 + 20 * k] for k in range(cnt)], inst, self._props(kids))
+            elif n[1] in ("GBUS", "MBUS"):
+                self.bus[b[:16]] = (self._body(next(k for k in kids if k[1] == "BUS ")), self._props(kids), b[18:34])
             elif n[1] == "BEFF":
                 pm = self._body(next(k for k in kids if k[1] == "PMEF"))
                 vals = [struct.unpack_from("<f", pm, 8 + 8 * k)[0] for k in range((len(pm) - 4) // 8)]
                 self.effect[b[:16]] = (struct.unpack_from("<I", b, 20)[0], vals, self._props(kids))
         self.events = {}
         for guid, owner, boxes, ctl in layouts:
-            e = self.events.setdefault(owner, {"boxes": [], "param": {}})
+            e = self.events.setdefault(owner, {"boxes": [], "param": {}, "throttle": []})
             e["param"].update({c: params[guid] for c in ctl})
             if params[guid] == "rpms":
                 e["boxes"] = boxes
+            if params[guid] == "throttle":
+                e["throttle"] = boxes
 
 
 def curve(points, x):
@@ -156,8 +162,10 @@ def response(kind, vals, props, param_of, state, f):
     """Magnitude response of one FMOD effect."""
     if kind == THREE_EQ:
         low, mid, high = [10 ** (np.clip(automated(props, 1000 + k, vals[k], param_of, state), -80, 10) / 20) for k in range(3)]
-        lo = 1 / (1 + (f / vals[3]) ** 2)
-        hi = (f / vals[4]) ** 2 / (1 + (f / vals[4]) ** 2)
+        slope = struct.unpack("<I", struct.pack("<f", vals[5]))[0]   # an integer: 0, 1, 2 = 12, 24, 48 dB/octave
+        order = 2 << min(slope, 2)
+        lo = 1 / (1 + (f / vals[3]) ** order)
+        hi = 1 - 1 / (1 + (f / vals[4]) ** order)
         return low * lo + mid * np.clip(1 - lo - hi, 0, 1) + high * hi
     if kind == PARAM_EQ:
         centre, octaves = vals[0], vals[1]
@@ -176,6 +184,43 @@ def response(kind, vals, props, param_of, state, f):
         r = (f / vals[0]) ** 4
         return np.sqrt(r / (1 + r))
     return np.ones_like(f)
+
+
+def bus_response(bank, event, guid, state, f):
+    """Volume and effects of a group bus and of the event's master bus above it."""
+    h = np.ones_like(f)
+    for g in (guid, bank.bus[guid][2]):
+        if g not in bank.bus:
+            continue
+        body, props, _parent = bank.bus[g]
+        static = struct.unpack_from("<f", body, body.rfind(b"\xff\xff\xff\x7f") - 8)[0]
+        h = h * 10 ** (np.clip(automated(props, 0, static, event["param"], state), -80, 24) / 20)
+        for e in (e for e in bank.effect if e in body):
+            kind, vals, eprops = bank.effect[e]
+            h = h * response(kind, vals, eprops, event["param"], state, np.maximum(f, 1.0))
+    return h
+
+
+def one_shot(bank, event, name, inst, extra_db=0.0):
+    """A single recording through its bus: static volume, pitch and effects."""
+    rate, x = bank.wave[name]
+    volume, semitones = struct.unpack_from("<ff", inst, 16)
+    step = rate / RATE * 2 ** (semitones / 12)
+    pos = np.arange(int((len(x) - 1) / step)) * step
+    y = np.stack([np.interp(pos, np.arange(len(x)), x[:, c]) for c in (0, 1)], axis=1)
+    ramp = int(0.005 * RATE)
+    y[:ramp] *= (0.5 - 0.5 * np.cos(np.linspace(0, np.pi, ramp)))[:, None]   # they start abruptly, which clicks
+    lead = int(0.01 * RATE)
+    y = np.concatenate([np.zeros((lead, 2)), y, np.zeros((RATE // 5, 2))])   # room for the filters to ring
+    state = {"throttle": 0.05, "rpms": 6500.0, "Event Cone Angle": CONE_BEHIND, "Distance": 6.5, "_curves": bank.curve_of}
+    f = np.fft.rfftfreq(len(y), 1 / RATE)
+    bus = next((g for g in bank.bus if g in inst), None)
+    h = bus_response(bank, event, bus, state, f) if bus else np.ones_like(f)
+    y = np.fft.irfft(np.fft.rfft(y, axis=0) * h[:, None], len(y), axis=0) * 10 ** ((volume + extra_db) / 20)
+    y[:lead] *= np.linspace(0, 1, lead)[:, None]
+    tail = int(0.05 * RATE)
+    y[-tail:] *= np.linspace(1, 0, tail)[:, None]
+    return y
 
 
 def render(bank, event, rpm, throttle, seconds):
@@ -206,11 +251,7 @@ def render(bank, event, rpm, throttle, seconds):
         bus = next(g for g in bank.bus if g in inst)
         layers[bus] = layers.get(bus, 0) + gain * y
     for g, y in layers.items():
-        body, props = bank.bus[g]
-        h = np.full_like(f, 10 ** (np.clip(automated(props, 0, 0.0, event["param"], state), -80, 24) / 20))
-        for e in (e for e in bank.effect if e in body):
-            kind, vals, eprops = bank.effect[e]
-            h = h * response(kind, vals, eprops, event["param"], state, np.maximum(f, 1.0))
+        h = bus_response(bank, event, g, state, f)
         total += np.fft.irfft(np.fft.rfft(y, axis=0) * h[:, None], n, axis=0)
     return total
 
@@ -245,10 +286,7 @@ def loudness(x):
 
 
 def save(name, x, rate=RATE):
-    top = np.abs(x).max()
-    if top > 0.98:
-        x = np.tanh(x * 1.1) / np.tanh(1.1) if top < 1.6 else x * 0.98 / top   # soft peaks
-        x = x * min(1.0, 0.98 / np.abs(x).max())
+    x = x * min(1.0, 0.98 / np.abs(x).max())   # never clip
     with wave.open(str(OUT / (name + ".wav")), "wb") as f:
         f.setnchannels(x.shape[1])
         f.setsampwidth(2)
@@ -265,18 +303,25 @@ def main():
         for on in (1, 0):
             for rpm in RPMS:
                 loops[on, rpm] = seamless(render(bank, event, rpm, float(on), LOOP_SECONDS + 0.4), LOOP_SECONDS)
+        reference = loops[1, 6500][0]   # keeps the mod's balance between engine and one-shots
+        gain_db = LEVEL_ON[0] + (LEVEL_ON[1] - LEVEL_ON[0]) * (6500 - RPMS[0]) / (RPMS[-1] - RPMS[0]) - loudness(reference)
         for (on, rpm), (x, rho) in loops.items():
             quiet, loud = LEVEL_ON if on else LEVEL_OFF
             target = quiet + (loud - quiet) * (rpm - RPMS[0]) / (RPMS[-1] - RPMS[0])
             y = x * 10 ** ((target - loudness(x)) / 20)
             save("engine_%s_%s_%d" % (view, "on" if on else "off", rpm), y)
             print("%s %-3s %5d rpm  %.2f s  peak %.2f  seam %.2f" % (view, "on" if on else "off", rpm, len(y) / RATE, np.abs(y).max(), rho))
+        # The pops: a layer of the outside event that fires when the throttle drops to 2-10 %
+        for guid, _start, _length in event["throttle"]:
+            if guid in bank.multi:
+                names, inst, _props = bank.multi[guid]
+                for k, single in enumerate(names):
+                    y = one_shot(bank, event, bank.instr[single][0], inst, gain_db)
+                    save("pop_%d" % (k + 1), y)
+                    print("pop_%d  %s  %.2f s  peak %.2f  %.1f dB" % (k + 1, bank.instr[single][0], len(y) / RATE, np.abs(y).max(), loudness(y)))
     rate, x = bank.wave["Skid"]
     x, _rho = seamless(x, 3.0)
     save("tyre_squeal", x[:, :1] * 0.25 / np.sqrt((x ** 2).mean()), rate)
-    for k, name in enumerate(POPS):
-        rate, x = bank.wave[name]
-        save("pop_%d" % (k + 1), x[:, :1] * 0.9 / np.abs(x).max(), rate)
 
 
 if __name__ == "__main__":

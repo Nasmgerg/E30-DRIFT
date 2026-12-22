@@ -29,8 +29,8 @@ const PACKS := {
 		"dir": "res://assets/audio/scibsound/",
 		"rpms": [750, 1000, 1300, 1650, 2050, 2500, 3000, 3500, 4000, 4500, 5000, 5500, 6000, 6500, 7000, 7500, 8000],
 		"views": ["ext_", "int_"],   # from behind the car, from the driver's seat
-		"pops": 3,
-		"gain_db": [8.5, 6.0],
+		"pops": 4,
+		"gain_db": [8.0, 8.0],
 	},
 }
 
@@ -40,9 +40,13 @@ const PACKS := {
 ## Lateral tyre slip (rad) where the squeal starts and where it is at full volume.
 @export var squeal_slip_start := 0.2
 @export var squeal_slip_full := 0.6
-## Exhaust pops (packs that have them): lifting off the throttle above this RPM.
-@export var pop_volume_db := -7.0
-@export var pop_min_rpm := 4500.0
+## Exhaust pops (packs that have them), as in the SCIBSOUND mod: one soft pop when the
+## throttle closes, also during a gear change, not every time, only above some RPM.
+@export_range(0.0, 1.0) var pop_chance := 0.765
+@export var pop_volume_db := 6.0   # the coasting engine is louder here than in the mod
+@export var pop_inside_db := -6.0
+@export var pop_rpm_start := 2500.0
+@export var pop_rpm_full := 3500.0
 
 var _car: Vehicle
 var _pack: StringName
@@ -50,14 +54,14 @@ var _rpms: Array = []
 var _views: Array[Array] = []   # per view: [on voices, off voices]
 var _gain_db: Array = []   # per view
 var _active := -1            # view that plays now
-var _pops: Array[AudioStreamPlayer3D] = []
+var _pops: Array[AudioStreamPlayer] = []
 var _squeal: AudioStreamPlayer3D
 var _impact: AudioStreamPlayer3D
 var _throttle := 0.0
 var _squeal_level := 0.0
-var _pops_left := 0
-var _pop_wait := 0.0
-var _was_on := false
+var _pop_throttle := 0.0   # follows the engine's throttle quickly
+var _pop_armed := false
+var _pop_gear := 0
 
 
 ## True when all files of the pack are in this build.
@@ -107,7 +111,10 @@ func _load_pack() -> void:
 			off.append(_make_engine_voice("%sengine_%soff_%d.wav" % [info["dir"], view, rpm]))
 		_views.append([on, off])
 	for i in info["pops"]:
-		_pops.append(_make_player("%spop_%d.wav" % [info["dir"], i + 1], false))
+		var p := AudioStreamPlayer.new()
+		p.stream = load("%spop_%d.wav" % [info["dir"], i + 1])
+		add_child(p)
+		_pops.append(p)
 	_squeal = _make_player("%styre_squeal.wav" % info["dir"], true)
 
 
@@ -191,25 +198,25 @@ func _set_voice(p: AudioStreamPlayer, weight: float, pitch: float) -> void:
 		p.volume_db = -80.0
 
 
-## A few pops from the exhaust after lifting off the throttle at high RPM.
+## One pop when the throttle closes: lifting off, or the cut during a gear change. The
+## smoothing keeps the rev limiter and the wheelspin limiter from setting off a rattle.
 func _update_pops(delta: float) -> void:
 	if _pops.is_empty():
 		return
-	var on := _car.throttle_input > 0.5
-	if _was_on and not on and _car.motor_rpm > pop_min_rpm:
-		_pops_left = randi_range(1, 3)
-		_pop_wait = randf_range(0.05, 0.12)
-	_was_on = on
-	if on:
-		_pops_left = 0
-	if _pops_left > 0:
-		_pop_wait -= delta
-		if _pop_wait <= 0.0:
-			_pops_left -= 1
-			_pop_wait = randf_range(0.07, 0.22)
-			var p: AudioStreamPlayer3D = _pops.pick_random()
-			p.volume_db = pop_volume_db + randf_range(-6.0, 0.0)
-			p.pitch_scale = randf_range(0.85, 1.15)
+	_pop_throttle = lerpf(_pop_throttle, _car.throttle_amount, 1.0 - exp(-25.0 * delta))
+	if _pop_throttle > 0.35:
+		_pop_armed = true
+	var gear := _car.current_gear
+	if gear < _pop_gear and gear > 0 and _pop_throttle < 0.35:
+		_pop_armed = true   # shifting down off the throttle: real drivers blip it
+	_pop_gear = gear
+	if _pop_armed and _pop_throttle < 0.1:
+		_pop_armed = false
+		var level := clampf((_car.motor_rpm - pop_rpm_start) / (pop_rpm_full - pop_rpm_start), 0.0, 1.0)
+		if level > 0.0 and randf() < pop_chance:
+			var p: AudioStreamPlayer = _pops.pick_random()
+			p.volume_db = engine_volume_db + _gain_db[_active] + pop_volume_db + linear_to_db(level) \
+					+ (pop_inside_db if _active > 0 else 0.0)
 			p.play()
 
 
