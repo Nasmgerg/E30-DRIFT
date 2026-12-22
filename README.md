@@ -19,6 +19,7 @@ A small arcade drift game made with **Godot 4.8**: a red BMW M3 E30 EVO on a clo
 - Chase and bonnet camera, engine sound, tyre squeal, smoke, skid marks, headlights and working brake lights
 - Sunset sky, cherry trees and falling petals from the original Blender render scene
 - Three graphics levels
+- Optional second engine sound: convert your own download of the [SCIBSOUND E30 drift mod](https://www.overtake.gg/downloads/scibsound-bmw_m3_e30_drift-sound-mod.38591/) with `tools/audio/import_scibsound.py` (its files are not included here)
 
 ## How to play
 

@@ -11,6 +11,7 @@ const PATH := "user://settings.cfg"
 const QUALITY_NAMES := ["Low", "Medium", "High"]
 
 var master_volume := 0.8
+var sound_pack := &"synth"   # key of CarAudio.PACKS
 var fullscreen := false
 var vsync := true
 var quality := 1
@@ -18,6 +19,7 @@ var show_fps := false
 
 
 func _ready() -> void:
+	AudioServer.add_bus_effect(0, AudioEffectHardLimiter.new())   # loud moments must not clip
 	load_settings()
 	apply()
 
@@ -27,6 +29,7 @@ func load_settings() -> void:
 	if cfg.load(PATH) != OK:
 		return
 	master_volume = cfg.get_value("audio", "master_volume", master_volume)
+	sound_pack = StringName(str(cfg.get_value("audio", "sound_pack", sound_pack)))
 	fullscreen = cfg.get_value("video", "fullscreen", fullscreen)
 	vsync = cfg.get_value("video", "vsync", vsync)
 	quality = clampi(cfg.get_value("video", "quality", quality), 0, QUALITY_NAMES.size() - 1)
@@ -36,6 +39,7 @@ func load_settings() -> void:
 func save_settings() -> void:
 	var cfg := ConfigFile.new()
 	cfg.set_value("audio", "master_volume", master_volume)
+	cfg.set_value("audio", "sound_pack", String(sound_pack))
 	cfg.set_value("video", "fullscreen", fullscreen)
 	cfg.set_value("video", "vsync", vsync)
 	cfg.set_value("video", "quality", quality)

@@ -12,6 +12,7 @@ var _settings: VBoxContainer
 var _credits: VBoxContainer
 var _credits_text: RichTextLabel
 var _start_button: Button
+var _help: Label
 var _around: Array[Control] = []   # title and help texts, hidden on the tall Credits page
 
 
@@ -79,7 +80,8 @@ func _ready() -> void:
 	var note := UiStyle.label("Unofficial fan project. BMW and M3 are trademarks of BMW AG.", 14, Color(1, 1, 1, 0.9))
 	note.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	col.add_child(note)
-	_around = [title, sub, help, note]
+	_help = help
+	_around = [title, sub, note]
 	_show(_main)
 
 
@@ -136,6 +138,7 @@ func _show(page: Control) -> void:
 		p.visible = p == page
 	for c in _around:
 		c.visible = page != _credits
+	_help.visible = page == _main   # the Settings page needs the room
 	if page == _credits:
 		_fill_credits()
 	if page == _main:

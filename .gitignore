@@ -14,3 +14,8 @@ Thumbs.db
 desktop.ini
 .DS_Store
 .vscode/
+
+# Third-party sound mod by SCIBSOUND (overtake.gg): local use only, not ours to publish
+SCIBSOUND_*/
+SCIBSOUND_*.zip
+godot/assets/audio/scibsound/

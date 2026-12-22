@@ -1,5 +1,5 @@
 extends VBoxContainer
-## Settings controls (volume, fullscreen, V-Sync, quality, FPS counter),
+## Settings controls (volume, engine sound, fullscreen, V-Sync, quality, FPS counter),
 ## shared by the main menu and the pause menu. Changes apply and save at once.
 
 signal closed
@@ -17,6 +17,19 @@ func _ready() -> void:
 	vol.custom_minimum_size = Vector2(280, 24)
 	vol.value_changed.connect(func(v): Settings.master_volume = v; _save())
 	add_child(_row("Volume", vol))
+
+	# only when a second sound pack is in this build
+	var packs: Array[StringName] = []
+	for pack: StringName in CarAudio.PACKS:
+		if CarAudio.has_pack(pack):
+			packs.append(pack)
+	if packs.size() > 1:
+		var snd := OptionButton.new()
+		for pack in packs:
+			snd.add_item(CarAudio.PACKS[pack]["label"])
+		snd.selected = maxi(packs.find(Settings.sound_pack), 0)
+		snd.item_selected.connect(func(i): Settings.sound_pack = packs[i]; _save())
+		add_child(_row("Engine sound", snd))
 
 	var fs := CheckBox.new()
 	fs.button_pressed = Settings.fullscreen

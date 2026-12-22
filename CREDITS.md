@@ -12,7 +12,8 @@
 
 ## Sounds
 
-- All game sounds (engine loops, tyre squeal, impact) are synthesised for this project by `tools/audio/synth_sounds.py`; no third-party sound files are used. They are covered by the project's MIT license.
+- The default game sounds (engine loops, tyre squeal, impact) are synthesised for this project by `tools/audio/synth_sounds.py` and are covered by the project's MIT license.
+- Optional engine sound **"SCIBSOUND E30"**: made from the sound mod "BMW M3 E30 Drift" by **SCIBSOUND** — https://www.overtake.gg/downloads/scibsound-bmw_m3_e30_drift-sound-mod.38591/ — all rights stay with its author. The files are not part of this repository or of its releases; `tools/audio/import_scibsound.py` makes them from your own download.
 
 ## Scenery
 
