@@ -114,6 +114,11 @@ func reset_car() -> void:
 	car.linear_velocity = Vector3.ZERO
 	car.angular_velocity = Vector3.ZERO
 	car.reset_physics_interpolation()
+	# first gear and idle, whatever gear the car was in before
+	car.is_shifting = false
+	car.current_gear = 1
+	car.requested_gear = 1
+	car.motor_rpm = car.idle_rpm
 	# GEVP wheels work out their speed and spring speed from the previous frame;
 	# after a teleport that would be a huge jump and throws the car into the air.
 	# Forget the old position and hold the car still for a moment while the
@@ -193,7 +198,9 @@ func _hit_wall() -> bool:
 func _check_auto_reset(delta: float) -> void:
 	var upside_down := car.global_transform.basis.y.dot(Vector3.UP) < 0.3
 	_bad_time = _bad_time + delta if upside_down else 0.0
-	var pinned := car.linear_velocity.length() < 1.0 and car.throttle_input > 0.5 and car.current_gear > 0
+	# holding a brake with the throttle is a burnout, not a stuck car
+	var pinned := car.linear_velocity.length() < 1.0 and car.throttle_input > 0.5 and car.current_gear > 0 \
+			and car.brake_input < 0.1 and car.handbrake_input < 0.1
 	_stuck_time = _stuck_time + delta if pinned else 0.0
 	var fell := _last_checkpoint != null and car.global_position.y < _last_checkpoint.global_position.y - fall_limit
 	if _bad_time > auto_reset_time or _stuck_time > stuck_reset_time or fell:

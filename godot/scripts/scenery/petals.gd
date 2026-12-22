@@ -7,6 +7,7 @@ extends GPUParticles3D
 
 func _ready() -> void:
 	add_to_group(&"quality_listener")
+	physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF   # follows the camera every frame
 	apply_quality(Settings.quality)
 
 

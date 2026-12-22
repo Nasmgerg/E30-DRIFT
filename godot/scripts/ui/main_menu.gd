@@ -10,6 +10,8 @@ const CONTROLS := "W / Up: throttle    S / Down: brake    A D / Left Right: stee
 var _main: VBoxContainer
 var _settings: VBoxContainer
 var _credits: VBoxContainer
+var _credits_text: RichTextLabel
+var _start_button: Button
 var _around: Array[Control] = []   # title and help texts, hidden on the tall Credits page
 
 
@@ -47,7 +49,8 @@ func _ready() -> void:
 
 	_main = VBoxContainer.new()
 	_main.add_theme_constant_override(&"separation", 10)
-	_main.add_child(UiStyle.button("Start", _start))
+	_start_button = UiStyle.button("Start", _start)
+	_main.add_child(_start_button)
 	_main.add_child(UiStyle.button("Settings", func(): _show(_settings)))
 	_main.add_child(UiStyle.button("Credits", func(): _show(_credits)))
 	_main.add_child(UiStyle.button("Quit", func(): get_tree().quit()))
@@ -64,10 +67,8 @@ func _ready() -> void:
 	text.bbcode_enabled = true
 	text.focus_mode = Control.FOCUS_ALL
 	text.scroll_active = true
-	var credits := FileAccess.get_file_as_string(CREDITS_FILE)
 	text.threaded = true   # long text: lay it out without blocking the menu
-	text.text = _markdown_to_bbcode(credits) + "\n\n[font_size=22][b]Godot Engine license[/b][/font_size]\n\n" \
-			+ Engine.get_license_text().replace("[", "[lb]") + "\n\n" + _third_party_notices()
+	_credits_text = text
 	_credits.add_child(text)
 	_credits.add_child(UiStyle.button("Back", func(): _show(_main)))
 	stack.add_child(_credits)
@@ -80,6 +81,15 @@ func _ready() -> void:
 	col.add_child(note)
 	_around = [title, sub, help, note]
 	_show(_main)
+
+
+## The long licence texts are put together only when the page is opened.
+func _fill_credits() -> void:
+	if not _credits_text.text.is_empty():
+		return
+	var credits := FileAccess.get_file_as_string(CREDITS_FILE)
+	_credits_text.text = _markdown_to_bbcode(credits) + "\n\n[font_size=22][b]Godot Engine license[/b][/font_size]\n\n" \
+			+ Engine.get_license_text().replace("[", "[lb]") + "\n\n" + _third_party_notices()
 
 
 ## Enough Markdown for CREDITS.md: headings, bold, links, code marks.
@@ -126,9 +136,24 @@ func _show(page: Control) -> void:
 		p.visible = p == page
 	for c in _around:
 		c.visible = page != _credits
+	if page == _credits:
+		_fill_credits()
 	if page == _main:
 		(_main.get_child(0) as Button).grab_focus()
 
 
 func _start() -> void:
+	_start_button.text = "Loading..."
+	_start_button.disabled = true
+	# let the button redraw before the load blocks the game for a moment
+	await get_tree().process_frame
+	await get_tree().process_frame
 	get_tree().change_scene_to_file(RACE_SCENE)
+
+
+func _enter_tree() -> void:
+	OS.low_processor_usage_mode = true   # the menu is a still picture
+
+
+func _exit_tree() -> void:
+	OS.low_processor_usage_mode = false

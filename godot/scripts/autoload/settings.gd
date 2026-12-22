@@ -1,7 +1,7 @@
 extends Node
 ## Game settings (F5.5), autoloaded as "Settings". Saved to user://settings.cfg.
 ## Graphics quality: 0 = low, 1 = medium, 2 = high.
-## Low: no sun shadows, 75 % 3D resolution, FXAA, no glow, no tree shadows.
+## Low: no sun shadows, 75 % 3D resolution, FXAA, no glow, simpler meshes sooner.
 ## Medium: shadows, MSAA 2x, glow, cherry tree shadows.
 ## High: MSAA 4x, longer shadow distance, SSAO, all tree shadows.
 
@@ -29,7 +29,7 @@ func load_settings() -> void:
 	master_volume = cfg.get_value("audio", "master_volume", master_volume)
 	fullscreen = cfg.get_value("video", "fullscreen", fullscreen)
 	vsync = cfg.get_value("video", "vsync", vsync)
-	quality = cfg.get_value("video", "quality", quality)
+	quality = clampi(cfg.get_value("video", "quality", quality), 0, QUALITY_NAMES.size() - 1)
 	show_fps = cfg.get_value("video", "show_fps", show_fps)
 
 
@@ -48,10 +48,13 @@ func save_settings() -> void:
 func apply() -> void:
 	AudioServer.set_bus_volume_db(0, linear_to_db(maxf(master_volume, 0.0001)))
 	if DisplayServer.get_name() != "headless":
-		var mode := DisplayServer.WINDOW_MODE_FULLSCREEN if fullscreen else DisplayServer.WINDOW_MODE_WINDOWED
-		if DisplayServer.window_get_mode() != mode and not Engine.is_embedded_in_editor():
-			DisplayServer.window_set_mode(mode)
-		DisplayServer.window_set_vsync_mode(DisplayServer.VSYNC_ENABLED if vsync else DisplayServer.VSYNC_DISABLED)
+		var is_full := DisplayServer.window_get_mode() == DisplayServer.WINDOW_MODE_FULLSCREEN
+		# only on a real change, so a maximized window stays maximized
+		if is_full != fullscreen and not Engine.is_embedded_in_editor():
+			DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_FULLSCREEN if fullscreen else DisplayServer.WINDOW_MODE_WINDOWED)
+		var sync := DisplayServer.VSYNC_ENABLED if vsync else DisplayServer.VSYNC_DISABLED
+		if DisplayServer.window_get_vsync_mode() != sync:
+			DisplayServer.window_set_vsync_mode(sync)
 	var vp := get_viewport()
 	vp.positional_shadow_atlas_size = 1024   # only the headlight uses it, with no casters
 	match quality:
@@ -59,14 +62,17 @@ func apply() -> void:
 			vp.msaa_3d = Viewport.MSAA_DISABLED
 			vp.screen_space_aa = Viewport.SCREEN_SPACE_AA_FXAA
 			vp.scaling_3d_scale = 0.75
+			vp.mesh_lod_threshold = 3.0
 		1:
 			vp.msaa_3d = Viewport.MSAA_2X
 			vp.screen_space_aa = Viewport.SCREEN_SPACE_AA_DISABLED
 			vp.scaling_3d_scale = 1.0
+			vp.mesh_lod_threshold = 1.5
 		_:
 			vp.msaa_3d = Viewport.MSAA_4X
 			vp.screen_space_aa = Viewport.SCREEN_SPACE_AA_DISABLED
 			vp.scaling_3d_scale = 1.0
+			vp.mesh_lod_threshold = 1.0
 	for light in get_tree().get_nodes_in_group(&"sun"):
 		if light is DirectionalLight3D:
 			light.shadow_enabled = quality > 0

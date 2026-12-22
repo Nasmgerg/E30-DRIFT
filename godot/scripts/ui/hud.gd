@@ -107,7 +107,9 @@ func _process(delta: float) -> void:
 		return
 	_lap.text = RaceManager.format_time(race.lap_time) if race.racing else "Cross the line to start"
 	_times.text = "Last  %s\nBest  %s\nLaps  %d" % [RaceManager.format_time(race.last_lap), RaceManager.format_time(race.best_lap), race.lap_count]
-	_cp.text = "Checkpoint %d / %d" % [race.next_index, race.checkpoints.size()] if race.racing else ""
+	var count := race.checkpoints.size()
+	# after the last gate the next one is the finish line (index 0)
+	_cp.text = "Checkpoint %d / %d" % [race.next_index if race.next_index > 0 else count, count] if race.racing else ""
 	if race.drift_points > 0.0:
 		_drift.text = "DRIFT  %d  x%d" % [int(race.drift_points), race.combo]
 	else:

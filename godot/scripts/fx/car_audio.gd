@@ -83,8 +83,12 @@ func _update_engine(delta: float) -> void:
 func _set_voice(p: AudioStreamPlayer3D, weight: float, pitch: float, base_db: float) -> void:
 	# equal-power crossfade
 	var g := sqrt(clampf(weight, 0.0, 1.0))
-	p.stream_paused = g <= 0.001   # silent loops cost no mixing
-	p.volume_db = base_db + linear_to_db(g) if g > 0.001 else -80.0
+	var silent := g <= 0.001
+	if p.stream_paused != silent:
+		p.stream_paused = silent   # silent loops cost no mixing
+	if silent:
+		return
+	p.volume_db = base_db + linear_to_db(g)
 	p.pitch_scale = pitch
 
 

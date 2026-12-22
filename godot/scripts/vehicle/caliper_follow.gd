@@ -5,6 +5,7 @@ extends Node3D
 
 @export var wheel: Node3D
 
-func _process(_delta: float) -> void:
+# In the physics step, like the wheel itself, so the engine smooths both the same way.
+func _physics_process(_delta: float) -> void:
 	if wheel:
 		position = wheel.position

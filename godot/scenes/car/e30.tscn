@@ -25,6 +25,9 @@
 [ext_resource type="Material" path="res://assets/materials/car_lens.tres" id="m_lens"]
 [ext_resource type="Material" path="res://assets/materials/car_bulb.tres" id="m_bulb"]
 
+[sub_resource type="PhysicsMaterial" id="slick"]
+friction = 0.05
+
 [sub_resource type="Curve" id="Curve_bt7kc"]
 _data = [Vector2(0, 0.494505), 0.0, 2.04495, 0, 0, Vector2(0.767241, 1), 0.0, 0.0, 0, 0, Vector2(1, 0.758242), -2.03956, 0.0, 0, 0]
 point_count = 3
@@ -33,6 +36,7 @@ point_count = 3
 size = Vector3(1.7, 0.8, 4.3)
 
 [node name="E30" type="RigidBody3D" node_paths=PackedStringArray("front_left_wheel", "front_right_wheel", "rear_left_wheel", "rear_right_wheel")]
+physics_material_override = SubResource("slick")
 script = ExtResource("1_vehicle")
 front_left_wheel = NodePath("WheelFrontLeft")
 front_right_wheel = NodePath("WheelFrontRight")
@@ -181,15 +185,25 @@ surface_material_override/7 = ExtResource("m_headref")
 surface_material_override/9 = ExtResource("m_lens")
 
 [node name="LAMP-bulb-inner-L" parent="Body/CAR_Body"]
+cast_shadow = 0
 surface_material_override/0 = ExtResource("m_bulb")
 
 [node name="LAMP-bulb-inner-R" parent="Body/CAR_Body"]
+cast_shadow = 0
 surface_material_override/0 = ExtResource("m_bulb")
 
 [node name="LAMP-bulb-outer-L" parent="Body/CAR_Body"]
+cast_shadow = 0
 surface_material_override/0 = ExtResource("m_bulb")
 
 [node name="LAMP-bulb-outer-R" parent="Body/CAR_Body"]
+cast_shadow = 0
 surface_material_override/0 = ExtResource("m_bulb")
+
+[node name="PLATE-front-text" parent="Body/CAR_Body/PLATE-front"]
+cast_shadow = 0
+
+[node name="PLATE-rear-text" parent="Body/CAR_Body/PLATE-rear"]
+cast_shadow = 0
 
 [editable path="Body"]

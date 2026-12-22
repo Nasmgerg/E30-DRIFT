@@ -1,5 +1,6 @@
 extends CanvasLayer
 ## Pause menu (F4.3, F5.5): the pause action (Esc / Start) opens and closes it.
+## It also opens when the player switches to another window.
 ## Resume, Restart, Settings, Main menu, Quit. Runs while the tree is paused.
 
 const MAIN_MENU := "res://scenes/ui/main_menu.tscn"
@@ -52,8 +53,15 @@ func _unhandled_input(event: InputEvent) -> void:
 		get_viewport().set_input_as_handled()
 
 
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_APPLICATION_FOCUS_OUT and is_node_ready() and not visible \
+			and not Engine.is_embedded_in_editor():
+		open()
+
+
 func open() -> void:
 	visible = true
+	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 	_close_settings()
 	get_tree().paused = true
 	(_buttons.get_child(1) as Button).grab_focus()
@@ -62,6 +70,7 @@ func open() -> void:
 func close() -> void:
 	visible = false
 	get_tree().paused = false
+	Input.mouse_mode = Input.MOUSE_MODE_HIDDEN
 
 
 func _restart() -> void:
