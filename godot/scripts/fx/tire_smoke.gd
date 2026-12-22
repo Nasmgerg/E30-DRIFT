@@ -21,7 +21,33 @@ var _warm_frames := 12
 func _ready() -> void:
 	global_transform = Transform3D.IDENTITY   # top level: puffs stay where they were made
 	add_to_group(&"quality_listener")
+	draw_pass_1 = _octagon(draw_pass_1 as QuadMesh)
 	apply_quality(Settings.quality)
+
+
+## The puff texture is round and empty beyond 90 % of its half width. Cutting the empty
+## corners off the quad saves a third of the pixels blended in a thick cloud, which is
+## where a drift costs the most.
+func _octagon(quad: QuadMesh) -> ArrayMesh:
+	var radius := 0.91 / cos(PI / 8.0)
+	var points := PackedVector3Array()
+	var normals := PackedVector3Array()
+	var uvs := PackedVector2Array()
+	for i in 8:
+		var p := Vector2.from_angle(PI / 8.0 + i * PI / 4.0) * radius * 0.5
+		points.append(Vector3(p.x * quad.size.x, p.y * quad.size.y, 0.0))
+		normals.append(Vector3.BACK)
+		uvs.append(Vector2(0.5 + p.x, 0.5 - p.y))
+	var arrays := []
+	arrays.resize(Mesh.ARRAY_MAX)
+	arrays[Mesh.ARRAY_VERTEX] = points
+	arrays[Mesh.ARRAY_NORMAL] = normals
+	arrays[Mesh.ARRAY_TEX_UV] = uvs
+	arrays[Mesh.ARRAY_INDEX] = PackedInt32Array([0, 2, 1, 0, 3, 2, 0, 4, 3, 0, 5, 4, 0, 6, 5, 0, 7, 6])
+	var mesh := ArrayMesh.new()
+	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
+	mesh.surface_set_material(0, quad.material)
+	return mesh
 
 
 func apply_quality(q: int) -> void:

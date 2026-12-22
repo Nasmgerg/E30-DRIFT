@@ -16,10 +16,11 @@ A small arcade drift game made with **Godot 4.8**: a red BMW M3 E30 EVO on a clo
 - Arcade drift handling for keyboard and gamepad, with a drift assist
 - 1.5 km closed touge loop built in Blender: 15 corners, two hairpins, a 270 m downhill straight
 - Lap timer, saved best lap, drift score with a combo multiplier
-- Chase and bonnet camera, engine sound, tyre squeal, smoke, skid marks, headlights and working brake lights
+- Chase and bonnet camera, exhaust pops, tyre squeal, smoke, skid marks, headlights and working brake lights
+- Round rev counter with a drift angle lamp, and a live minimap of the loop
 - Sunset sky, cherry trees and falling petals from the original Blender render scene
 - Four graphics levels, from Low to Ultra (3D grass, sun beams, soft shadows)
-- Optional second engine sound: convert your own download of the [SCIBSOUND E30 drift mod](https://www.overtake.gg/downloads/scibsound-bmw_m3_e30_drift-sound-mod.38591/) with `tools/audio/import_scibsound.py` (its files are not included here)
+- Two engine sounds: recordings by SCIBSOUND from the [E30 drift sound mod](https://www.overtake.gg/downloads/scibsound-bmw_m3_e30_drift-sound-mod.38591/), and a synthesised one
 
 ## How to play
 
@@ -56,8 +57,14 @@ godot/     Godot project
 docs/      devlog and tuning notes
 ```
 
+## Building it yourself
+
+Open `godot/project.godot` in Godot 4.8. The SCIBSOUND recordings are part of the released game with the author's permission, but on the author's request not of this repository, so a build from source uses the synthesised engine sound. To add them, download the mod from its page and run `tools/audio/import_scibsound.py`.
+
+`tools/benchmark.bat` measures the frame rate and every render pass of the exported game on all graphics levels.
+
 ## Credits and licenses
 
-Code: MIT (see `LICENSE`). The car model is **"[FREE] BMW M3 E30" by Martin Trafas**, licensed under CC BY 4.0 and modified for this project; full list in [`CREDITS.md`](CREDITS.md).
+Code: MIT (see `LICENSE`). The car model is **"[FREE] BMW M3 E30" by Martin Trafas**, licensed under CC BY 4.0 and modified for this project. The engine sound is by **SCIBSOUND**, used with permission: please do not extract or share the files. Full list in [`CREDITS.md`](CREDITS.md).
 
 Unofficial fan project. Not affiliated with or endorsed by BMW AG. BMW and M3 are trademarks of BMW AG.

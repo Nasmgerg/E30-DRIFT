@@ -21,7 +21,7 @@ extends Node3D
 @export var brake_fade := 0.06
 
 const LENS_SURFACE := 9
-const LAYER_ROAD := 2   # render layer of TRK_Road (set in touge.tscn)
+const LAYER_ROAD := 2   # render layer of TRK_Road (set in track_import.gd)
 
 var _car: Vehicle
 var _lens: ShaderMaterial

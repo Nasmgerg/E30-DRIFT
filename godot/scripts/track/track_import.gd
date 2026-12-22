@@ -10,6 +10,9 @@ extends EditorScenePostImport
 ## - SPAWN joins the "spawn" group.
 ## - Materials exported from Blender (procedural, they do not survive glTF) are
 ##   swapped for the Godot materials in assets/materials (F7), by name.
+## - The long meshes (road, rail, posts, verges, terrain) are cut into square cells, so
+##   the engine draws only the ones in view and in reach of each shadow map. As one mesh
+##   the whole loop was drawn every frame, and four more times for the shadows.
 
 # Collision layers (bit values): 1 = road and terrain, 2 = walls, 3 = car, 4 = checkpoints.
 const LAYER_ROAD := 1
@@ -33,6 +36,16 @@ const MATERIALS := {
 	"SCN_Blossom": "res://assets/materials/blossom.tres",
 }
 
+## Meshes to cut: cell size (m), render layers, casts shadows, simpler versions for far away.
+## The road has its own layer (2) for the headlights' beam.
+const CUTS := {
+	"TRK_Road": [110.0, 2, false, false],
+	"TRK_Guardrail": [70.0, 1, true, true],
+	"TRK_Delineators": [110.0, 1, true, true],
+	"TRK_Grass_Verge": [110.0, 1, false, false],
+	"TRK_Terrain": [130.0, 1, true, false],
+}
+
 
 func _post_import(scene: Node) -> Object:
 	_visit(scene, scene)
@@ -48,6 +61,8 @@ func _visit(node: Node, root: Node) -> void:
 
 	if node is MeshInstance3D and (node as MeshInstance3D).mesh:
 		_swap_materials(node as MeshInstance3D)
+		if CUTS.has(String(node.name)):
+			_cut(node as MeshInstance3D, root)
 
 	if node is StaticBody3D:
 		var body := node as StaticBody3D
@@ -89,3 +104,58 @@ func _swap_materials(mi: MeshInstance3D) -> void:
 		var mat := mesh.surface_get_material(i)
 		if mat and MATERIALS.has(mat.resource_name):
 			mesh.surface_set_material(i, load(MATERIALS[mat.resource_name]))
+
+
+## Replaces the mesh of a node by child nodes with the triangles of one map cell each.
+func _cut(mi: MeshInstance3D, root: Node) -> void:
+	var rule: Array = CUTS[String(mi.name)]
+	var cells := {}   # cell -> surface -> [vertices, normals, tangents, uvs, indices, old index -> new]
+	for s in mi.mesh.get_surface_count():
+		var a := mi.mesh.surface_get_arrays(s)
+		var v: PackedVector3Array = a[Mesh.ARRAY_VERTEX]
+		var n: PackedVector3Array = a[Mesh.ARRAY_NORMAL]
+		var t = a[Mesh.ARRAY_TANGENT]
+		var uv = a[Mesh.ARRAY_TEX_UV]
+		var index: PackedInt32Array = a[Mesh.ARRAY_INDEX]
+		for i in range(0, index.size(), 3):
+			var c := (v[index[i]] + v[index[i + 1]] + v[index[i + 2]]) / 3.0
+			var key := Vector2i(floori(c.x / rule[0]), floori(c.z / rule[0]))
+			var cell: Dictionary = cells.get_or_add(key, {})
+			if not cell.has(s):
+				cell[s] = [PackedVector3Array(), PackedVector3Array(), PackedFloat32Array(), PackedVector2Array(), PackedInt32Array(), {}]
+			var out: Array = cell[s]
+			for k in 3:
+				var old := index[i + k]
+				if not out[5].has(old):
+					out[5][old] = out[0].size()
+					out[0].append(v[old])
+					out[1].append(n[old])
+					if t:
+						out[2].append_array([t[old * 4], t[old * 4 + 1], t[old * 4 + 2], t[old * 4 + 3]])
+					if uv:
+						out[3].append(uv[old])
+				out[4].append(out[5][old])
+	for key: Vector2i in cells:
+		var im := ImporterMesh.new()
+		for s: int in cells[key]:
+			var out: Array = cells[key][s]
+			var arrays := []
+			arrays.resize(Mesh.ARRAY_MAX)
+			arrays[Mesh.ARRAY_VERTEX] = out[0]
+			arrays[Mesh.ARRAY_NORMAL] = out[1]
+			if out[2].size() > 0:
+				arrays[Mesh.ARRAY_TANGENT] = out[2]
+			if out[3].size() > 0:
+				arrays[Mesh.ARRAY_TEX_UV] = out[3]
+			arrays[Mesh.ARRAY_INDEX] = out[4]
+			im.add_surface(Mesh.PRIMITIVE_TRIANGLES, arrays, [], {}, mi.mesh.surface_get_material(s))
+		if rule[3]:
+			im.generate_lods(60.0, 25.0, [])
+		var piece := MeshInstance3D.new()
+		piece.name = "%s_%d_%d" % [mi.name, key.x, key.y]
+		piece.mesh = im.get_mesh()
+		piece.layers = rule[1]
+		piece.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if rule[2] else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		mi.add_child(piece)
+		piece.owner = root
+	mi.mesh = null

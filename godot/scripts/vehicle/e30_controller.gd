@@ -1,3 +1,4 @@
+class_name E30Controller
 extends Node3D
 ## Reads the player's input and drives the E30 (F4.3, F4.4).
 ## Based on GEVP's VehicleController (MIT, DAShoe1). What it does differently:
@@ -40,6 +41,9 @@ extends Node3D
 
 const WHEELBASE := 2.591
 
+## How far the player presses the throttle, before the wheelspin limit (for the sound).
+var pedal := 0.0
+
 var _steer := 0.0          # smoothed key steering, -1..1
 var _hold_time := 0.0      # how long the steering has been held to one side
 var _hold_side := 0.0
@@ -78,6 +82,8 @@ func _physics_process(delta: float) -> void:
 	if v.current_gear == -1:
 		v.brake_input = Input.get_action_strength("Throttle")
 		v.throttle_input = Input.get_action_strength("Brakes")
+		throttle = v.throttle_input
+	pedal = throttle
 
 
 func _drifting() -> bool:

@@ -14,7 +14,13 @@ full throttle and once with none, as seen from behind the car (ext) and from the
 driver's seat (int), plus the soft exhaust pops of the lift-off layer.
 
 It writes godot/assets/audio/scibsound/*.wav (git-ignored). When these files exist, the
-Settings page offers the "SCIBSOUND E30" engine sound next to the synthesised one.
+Settings page offers the "SCIBSOUND E30" engine sound next to the synthesised one. For a
+build to give away, let the editor import them once, then run
+
+    Godot --headless --path godot -s res://tools/pack_sounds.gd
+
+which puts them into one encrypted file. The export contains only that file: the author
+allows the sounds in the game, but not as files that are easy to take out.
 """
 import re
 import struct
@@ -31,9 +37,14 @@ RPMS = [750, 1000, 1300, 1650, 2050, 2500, 3000, 3500, 4000, 4500, 5000, 5500, 6
 LOOP_SECONDS = 2.5
 CONE_BEHIND = 10.0   # "Event Cone Angle": 0 = behind the car (exhaust), 180 = in front (intake)
 # Loudness of the loops (dB, weighted) at the lowest and the highest speed. The mod spans
-# about 27 dB, far too much for a game on speakers; the timbre is not touched.
+# about 27 dB, far too much for a game on speakers; the timbre is not touched. Lifting off
+# keeps the mod's distance, about 15 dB below full throttle: any closer and the low tone
+# of the coasting engine hums through everything and covers the pops.
 LEVEL_ON = (-24.0, -17.0)
-LEVEL_OFF = (-32.0, -26.0)
+LEVEL_OFF = (-40.0, -32.0)
+# Idling and coasting recordings are little more than one low tone (100-200 Hz), which
+# sounds like a transformer. No tone may hold more than this share of the energy (dB).
+HUM_LIMIT = -12.0
 
 LOWPASS, HIGHPASS, PARAM_EQ, THREE_EQ = 3, 5, 12, 28
 
@@ -212,7 +223,8 @@ def one_shot(bank, event, name, inst, extra_db=0.0):
     y[:ramp] *= (0.5 - 0.5 * np.cos(np.linspace(0, np.pi, ramp)))[:, None]   # they start abruptly, which clicks
     lead = int(0.01 * RATE)
     y = np.concatenate([np.zeros((lead, 2)), y, np.zeros((RATE // 5, 2))])   # room for the filters to ring
-    state = {"throttle": 0.05, "rpms": 6500.0, "Event Cone Angle": CONE_BEHIND, "Distance": 6.5, "_curves": bank.curve_of}
+    # The mod starts them at 2-8 % throttle on the way to zero, where their bus is loudest.
+    state = {"throttle": 0.0, "rpms": 6500.0, "Event Cone Angle": CONE_BEHIND, "Distance": 6.5, "_curves": bank.curve_of}
     f = np.fft.rfftfreq(len(y), 1 / RATE)
     bus = next((g for g in bank.bus if g in inst), None)
     h = bus_response(bank, event, bus, state, f) if bus else np.ones_like(f)
@@ -252,6 +264,7 @@ def render(bank, event, rpm, throttle, seconds):
         layers[bus] = layers.get(bus, 0) + gain * y
     for g, y in layers.items():
         h = bus_response(bank, event, g, state, f)
+        h = h * np.clip((f - 15.0) / 10.0, 0.0, 1.0)   # the recordings have a DC offset
         total += np.fft.irfft(np.fft.rfft(y, axis=0) * h[:, None], n, axis=0)
     return total
 
@@ -275,6 +288,27 @@ def seamless(x, seconds):
     loop = x[:length].copy()
     loop[:w] = (x[:w] * t[:, None] + x[length:length + w] * (1 - t)[:, None]) * gain[:, None]
     return loop, rho
+
+
+def without_hum(x, share_db):
+    """Caps every single tone of a loop at a share of the whole sound's energy."""
+    n = len(x)
+    f = np.fft.rfftfreq(n, 1 / RATE)
+    s = np.fft.rfft(x, axis=0)
+    w = max(1, int(round(3.0 * n / RATE)))   # a tone is about +-3 Hz wide
+    limit = 10 ** (share_db / 10)
+    for _ in range(40):
+        p = (np.abs(s) ** 2).sum(axis=1)
+        c = np.r_[0.0, np.cumsum(p)]
+        lo, hi = np.maximum(np.arange(len(p)) - w, 0), np.minimum(np.arange(len(p)) + w + 1, len(p))
+        band = c[hi] - c[lo]
+        k = int(np.argmax(band))
+        if band[k] <= limit * c[-1] * 1.05:
+            break
+        cut = np.sqrt(limit * c[-1] / band[k])
+        near = np.clip(2.0 - np.abs(f - f[k]) * n / RATE / w, 0.0, 1.0)   # full depth inside, soft edges
+        s *= (1.0 - near * (1.0 - cut))[:, None]
+    return np.fft.irfft(s, n, axis=0)
 
 
 def loudness(x):
@@ -307,6 +341,8 @@ def main():
         gain_db = LEVEL_ON[0] + (LEVEL_ON[1] - LEVEL_ON[0]) * (6500 - RPMS[0]) / (RPMS[-1] - RPMS[0]) - loudness(reference)
         for (on, rpm), (x, rho) in loops.items():
             quiet, loud = LEVEL_ON if on else LEVEL_OFF
+            if not on:
+                x = without_hum(x, HUM_LIMIT)
             target = quiet + (loud - quiet) * (rpm - RPMS[0]) / (RPMS[-1] - RPMS[0])
             y = x * 10 ** ((target - loudness(x)) / 20)
             save("engine_%s_%s_%d" % (view, "on" if on else "off", rpm), y)

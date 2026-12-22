@@ -5,8 +5,10 @@ extends Node3D
 ## Every tuft is placed on the real ground with a ray; the ones that would land on
 ## the asphalt or on another part of the road are dropped.
 ## File (zstd): number of stretches, then for each a float count and x, y, z per tuft.
+## Also writes data/track_path.json, the line of the minimap (x, z every 4 m).
 
 const OUT := "res://assets/scenery/grass.bin"
+const MAP_OUT := "res://data/track_path.json"
 const STRETCH := 15   # path points per MultiMesh, about 30 m of road
 ## from, to (m from the centreline), tufts per m2
 const BANDS := [[5.35, 7.5, 11.0], [7.5, 11.0, 6.0], [11.0, 17.0, 2.5]]
@@ -19,6 +21,12 @@ func _ready() -> void:
 	var path: Array[Vector3] = []
 	for p in JSON.parse_string(FileAccess.get_file_as_string("res://tools/track_centerline_godot.json")):
 		path.append(Vector3(p[0], p[1], p[2]))
+	var map := []
+	for i in range(0, path.size(), 2):
+		map.append([snappedf(path[i].x, 0.1), snappedf(path[i].z, 0.1)])
+	var m := FileAccess.open(MAP_OUT, FileAccess.WRITE)
+	m.store_string(JSON.stringify(map))
+	m.close()
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 7
 	var stretches: Array[PackedFloat32Array] = []

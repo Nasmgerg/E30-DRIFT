@@ -17,6 +17,9 @@ var _around: Array[Control] = []   # title and help texts, hidden on the tall Cr
 
 
 func _ready() -> void:
+	if OS.get_cmdline_user_args().has("--benchmark"):
+		_benchmark.call_deferred()
+		return
 	set_anchors_preset(Control.PRESET_FULL_RECT)
 	var bg := TextureRect.new()
 	var grad := GradientTexture2D.new()
@@ -152,6 +155,13 @@ func _start() -> void:
 	await get_tree().process_frame
 	await get_tree().process_frame
 	get_tree().change_scene_to_file(RACE_SCENE)
+
+
+## E30-Drift.exe --gpu-profile -- --benchmark (see scripts/race/benchmark.gd)
+func _benchmark() -> void:
+	OS.low_processor_usage_mode = false
+	get_tree().root.add_child((load("res://scripts/race/benchmark.gd") as GDScript).new())
+	queue_free()
 
 
 func _enter_tree() -> void:

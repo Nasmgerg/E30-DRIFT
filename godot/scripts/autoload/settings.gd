@@ -12,7 +12,7 @@ const PATH := "user://settings.cfg"
 const QUALITY_NAMES := ["Low", "Medium", "High", "Ultra"]
 
 var master_volume := 0.8
-var sound_pack := &"synth"   # key of CarAudio.PACKS
+var sound_pack := &"scibsound"   # key of CarAudio.PACKS; synth plays when it is missing
 var fullscreen := false
 var vsync := true
 var quality := 1
@@ -87,9 +87,12 @@ func apply() -> void:
 	vp.anisotropic_filtering_level = Viewport.ANISOTROPY_16X if ultra else Viewport.ANISOTROPY_4X
 	RenderingServer.directional_shadow_atlas_set_size(8192 if ultra else 4096, true)
 	RenderingServer.directional_soft_shadow_filter_set_quality(
-			RenderingServer.SHADOW_QUALITY_SOFT_HIGH if ultra else RenderingServer.SHADOW_QUALITY_SOFT_LOW)
+			RenderingServer.SHADOW_QUALITY_SOFT_MEDIUM if ultra else RenderingServer.SHADOW_QUALITY_SOFT_LOW)
+	# half size: at full size Ultra spent 3.3 of its 15.4 ms on it (RTX 3050), and the
+	# pictures cannot be told apart
 	RenderingServer.environment_set_ssao_quality(
-			RenderingServer.ENV_SSAO_QUALITY_HIGH if ultra else RenderingServer.ENV_SSAO_QUALITY_MEDIUM, not ultra, 0.5, 2, 50, 300)
+			RenderingServer.ENV_SSAO_QUALITY_HIGH if ultra else RenderingServer.ENV_SSAO_QUALITY_MEDIUM, true, 0.5, 2, 50, 300)
+	RenderingServer.environment_glow_set_use_bicubic_upscale(false)   # costs more, looks the same here
 	for light in get_tree().get_nodes_in_group(&"sun"):
 		if light is DirectionalLight3D:
 			light.shadow_enabled = quality > 0

@@ -5,15 +5,16 @@ extends Node3D
 ##
 ## Engine: two sets of RPM loops (throttle on / coasting), all playing at once; each
 ## frame the two loops of a set nearest the engine RPM get the volume (crossfade),
-## pitch-shifted to the exact RPM, and throttle blends the on/off sets. A pack can have
+## pitch-shifted to the exact RPM, and throttle blends the on/off sets. The throttle here
+## follows the pedal: the wheelspin limit only takes a little of the volume. A pack can have
 ## a second pair of sets for the bonnet camera. The engine plays in stereo without a
 ## position: it is always the player's own car, and 3D players dull the treble.
 ##
 ## Sound packs (Settings.sound_pack):
 ## - synth: loops made by tools/audio/synth_sounds.py, always there;
 ## - scibsound: recordings from the SCIBSOUND "BMW M3 E30 Drift" mod. The files are not
-##   in the repository; tools/audio/import_scibsound.py makes them from the download.
-##   Without them the game uses synth.
+##   in the repository; tools/audio/import_scibsound.py makes them from the download, and
+##   the released game carries them encrypted (SoundVault). Without them it uses synth.
 
 const PACKS := {
 	&"synth": {
@@ -41,14 +42,15 @@ const PACKS := {
 @export var squeal_slip_start := 0.2
 @export var squeal_slip_full := 0.6
 ## Exhaust pops (packs that have them), as in the SCIBSOUND mod: one soft pop when the
-## throttle closes, also during a gear change, not every time, only above some RPM.
+## throttle closes, only above some RPM: at every gear change, and mostly when lifting off.
 @export_range(0.0, 1.0) var pop_chance := 0.765
-@export var pop_volume_db := 6.0   # the coasting engine is louder here than in the mod
-@export var pop_inside_db := -6.0
+@export var pop_volume_db := 4.5   # over the mod's own level
+@export var pop_inside_db := -4.0
 @export var pop_rpm_start := 2500.0
 @export var pop_rpm_full := 3500.0
 
 var _car: Vehicle
+var _controller: E30Controller
 var _pack: StringName
 var _rpms: Array = []
 var _views: Array[Array] = []   # per view: [on voices, off voices]
@@ -62,6 +64,8 @@ var _squeal_level := 0.0
 var _pop_throttle := 0.0   # follows the engine's throttle quickly
 var _pop_armed := false
 var _pop_gear := 0
+var _shift_pop := false
+var _pop_wait := 0.0
 
 
 ## True when all files of the pack are in this build.
@@ -69,12 +73,13 @@ static func has_pack(pack: StringName) -> bool:
 	if not PACKS.has(pack):
 		return false
 	var p: Dictionary = PACKS[pack]
-	return ResourceLoader.exists("%sengine_%soff_%d.wav" % [p["dir"], p["views"][-1], p["rpms"][-1]]) \
-			and ResourceLoader.exists("%styre_squeal.wav" % p["dir"])
+	return SoundVault.has("%sengine_%soff_%d.wav" % [p["dir"], p["views"][-1], p["rpms"][-1]]) \
+			and SoundVault.has("%styre_squeal.wav" % p["dir"])
 
 
 func _ready() -> void:
 	_car = get_parent() as Vehicle
+	_controller = _car.get_parent() as E30Controller if _car else null
 	_impact = _make_player("res://assets/audio/impact.wav", false)
 	_load_pack()
 	Settings.changed.connect(_load_pack)
@@ -112,7 +117,7 @@ func _load_pack() -> void:
 		_views.append([on, off])
 	for i in info["pops"]:
 		var p := AudioStreamPlayer.new()
-		p.stream = load("%spop_%d.wav" % [info["dir"], i + 1])
+		p.stream = SoundVault.stream("%spop_%d.wav" % [info["dir"], i + 1])
 		add_child(p)
 		_pops.append(p)
 	_squeal = _make_player("%styre_squeal.wav" % info["dir"], true)
@@ -120,7 +125,7 @@ func _load_pack() -> void:
 
 ## The stream as a gapless loop.
 func _loop(path: String) -> AudioStreamWAV:
-	var stream := (load(path) as AudioStreamWAV).duplicate() as AudioStreamWAV
+	var stream := SoundVault.stream(path).duplicate() as AudioStreamWAV
 	stream.loop_mode = AudioStreamWAV.LOOP_FORWARD
 	stream.loop_begin = 0
 	stream.loop_end = roundi(stream.get_length() * stream.mix_rate)
@@ -158,7 +163,11 @@ func _physics_process(delta: float) -> void:
 
 
 func _update_engine(delta: float) -> void:
-	_throttle = lerpf(_throttle, _car.throttle_amount, 1.0 - exp(-10.0 * delta))
+	var throttle := _car.throttle_amount
+	if throttle > 0.2 and _controller:   # not in a gear change or on the rev limiter
+		throttle = maxf(throttle, _controller.pedal * 0.8)
+	var rate := 30.0 if _car.is_shifting else 12.0   # a gear change cuts the engine at once
+	_throttle = lerpf(_throttle, throttle, 1.0 - exp(-rate * delta))
 	var cam := get_viewport().get_camera_3d()
 	var inside := cam is ChaseCamera and (cam as ChaseCamera).mode == ChaseCamera.Mode.HOOD
 	var active := _views.size() - 1 if inside else 0
@@ -167,7 +176,7 @@ func _update_engine(delta: float) -> void:
 		for i in _views.size():
 			for p in _views[i][0] + _views[i][1]:
 				p.stream_paused = i != active   # the other view costs nothing
-	_blend(_views[active][0], _throttle)
+	_blend(_views[active][0], _throttle * _throttle)   # half throttle is 6 dB down
 	_blend(_views[active][1], 1.0 - _throttle)
 
 
@@ -198,22 +207,27 @@ func _set_voice(p: AudioStreamPlayer, weight: float, pitch: float) -> void:
 		p.volume_db = -80.0
 
 
-## One pop when the throttle closes: lifting off, or the cut during a gear change. The
-## smoothing keeps the rev limiter and the wheelspin limiter from setting off a rattle.
+## One pop when the throttle closes: lifting off, or at the start of a gear change. The
+## smoothing keeps the rev limiter from setting off a rattle.
 func _update_pops(delta: float) -> void:
 	if _pops.is_empty():
 		return
 	_pop_throttle = lerpf(_pop_throttle, _car.throttle_amount, 1.0 - exp(-25.0 * delta))
-	if _pop_throttle > 0.35:
+	_pop_wait -= delta
+	if _pop_throttle > 0.35 and not _car.is_shifting:
 		_pop_armed = true
 	var gear := _car.current_gear
 	if gear < _pop_gear and gear > 0 and _pop_throttle < 0.35:
 		_pop_armed = true   # shifting down off the throttle: real drivers blip it
+		_shift_pop = true
 	_pop_gear = gear
-	if _pop_armed and _pop_throttle < 0.1:
+	if _pop_armed and (_pop_throttle < 0.1 or _car.is_shifting):
 		_pop_armed = false
+		var chance := 1.0 if _car.is_shifting or _shift_pop else (pop_chance if _pop_wait <= 0.0 else 0.0)
+		_shift_pop = false
 		var level := clampf((_car.motor_rpm - pop_rpm_start) / (pop_rpm_full - pop_rpm_start), 0.0, 1.0)
-		if level > 0.0 and randf() < pop_chance:
+		if level > 0.0 and randf() < chance:
+			_pop_wait = 0.5   # tapping the throttle must not sound like a machine gun
 			var p: AudioStreamPlayer = _pops.pick_random()
 			p.volume_db = engine_volume_db + _gain_db[_active] + pop_volume_db + linear_to_db(level) \
 					+ (pop_inside_db if _active > 0 else 0.0)

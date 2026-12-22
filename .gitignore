@@ -15,7 +15,11 @@ desktop.ini
 .DS_Store
 .vscode/
 
-# Third-party sound mod by SCIBSOUND (overtake.gg): local use only, not ours to publish
+# Sounds by SCIBSOUND (overtake.gg): in the released game only, encrypted; on the author's
+# request neither the files nor the key go into the repository
 SCIBSOUND_*/
 SCIBSOUND_*.zip
 godot/assets/audio/scibsound/
+godot/assets/audio/scibsound.dat
+godot/scripts/fx/sound_vault_key.gd
+godot/scripts/fx/sound_vault_key.gd.uid

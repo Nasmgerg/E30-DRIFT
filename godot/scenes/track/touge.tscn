@@ -60,13 +60,6 @@ directional_shadow_max_distance = 200.0
 
 [node name="Track" parent="." instance=ExtResource("1_track")]
 
-[node name="TRK_Road" parent="Track"]
-layers = 2
-cast_shadow = 0
-
-[node name="TRK_Grass_Verge" parent="Track"]
-cast_shadow = 0
-
 [node name="Backdrop" parent="." instance=ExtResource("2_scenery")]
 script = ExtResource("3_backdrop")
 
@@ -78,4 +71,3 @@ script = ExtResource("8_grass")
 
 [node name="Petals" parent="." instance=ExtResource("7_petals")]
 
-[editable path="Track"]

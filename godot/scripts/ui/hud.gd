@@ -1,6 +1,7 @@
 extends CanvasLayer
-## In-race HUD (F5.4): lap times top left, drift score top centre, speed, gear
-## and rev bar bottom right, short messages in the middle. Built in code.
+## In-race HUD (F5.4): lap times top left, drift score top centre, map and FPS top
+## right, rev counter with speed and gear bottom right, short messages in the middle.
+## Built in code.
 
 @export var car: Vehicle
 @export var race: RaceManager
@@ -10,9 +11,6 @@ var _times: Label
 var _cp: Label
 var _drift: Label
 var _drift_info: Label
-var _speed: Label
-var _gear: Label
-var _rpm: ProgressBar
 var _message: Label
 var _fps: Label
 var _message_time := 0.0
@@ -45,28 +43,13 @@ func _ready() -> void:
 	tc.add_child(_drift)
 	tc.add_child(_drift_info)
 
-	var br := VBoxContainer.new()
-	_place(br, Control.PRESET_BOTTOM_RIGHT, -284, -120, -24, -20)
-	root.add_child(br)
-	var row := HBoxContainer.new()
-	_speed = UiStyle.label("0", 56)
-	_gear = UiStyle.label("N", 40, Color(1.0, 0.78, 0.25))
-	_gear.custom_minimum_size = Vector2(50, 0)
-	_gear.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-	row.add_child(_speed)
-	row.add_child(UiStyle.label(" km/h", 20))
-	var spacer := Control.new()
-	spacer.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	row.add_child(spacer)
-	row.add_child(_gear)
-	br.add_child(row)
-	_rpm = ProgressBar.new()
-	_rpm.show_percentage = false
-	_rpm.custom_minimum_size = Vector2(236, 14)
-	var fill := StyleBoxFlat.new()
-	fill.bg_color = Color(1.0, 0.55, 0.15)
-	_rpm.add_theme_stylebox_override(&"fill", fill)
-	br.add_child(_rpm)
+	var dial := Speedometer.new(car)
+	_place(dial, Control.PRESET_BOTTOM_RIGHT, -256, -226, -20, -12)
+	root.add_child(dial)
+
+	var map := Minimap.new(car, race, 190.0)
+	_place(map, Control.PRESET_TOP_RIGHT, -16.0 - map.size.x, 16, -16, 16.0 + map.size.y)
+	root.add_child(map)
 
 	_message = UiStyle.label("", 36)
 	_place(_message, Control.PRESET_CENTER, -400, -160, 400, -100)
@@ -74,7 +57,8 @@ func _ready() -> void:
 	root.add_child(_message)
 
 	_fps = UiStyle.label("", 16, Color(1, 1, 1, 0.7))
-	_place(_fps, Control.PRESET_TOP_RIGHT, -130, 12, -16, 40)
+	_fps.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	_place(_fps, Control.PRESET_TOP_RIGHT, -128.0 - map.size.x, 18, -28.0 - map.size.x, 44)   # left of the map
 	root.add_child(_fps)
 
 	if race:
@@ -115,10 +99,6 @@ func _process(delta: float) -> void:
 	else:
 		_drift.text = ""
 	_drift_info.text = "Lap drift %d   Best %d" % [race.lap_drift, race.best_lap_drift]
-	_speed.text = "%d" % int(car.linear_velocity.length() * 3.6)
-	_gear.text = "R" if car.current_gear < 0 else ("N" if car.current_gear == 0 else str(car.current_gear))
-	_rpm.max_value = car.max_rpm
-	_rpm.value = car.motor_rpm
 	_fps.text = "%d FPS" % Engine.get_frames_per_second() if Settings.show_fps else ""
 	if _message_time > 0.0:
 		_message_time -= delta
